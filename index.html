@@ -30,6 +30,7 @@
             animation: fadeIn 0.25s ease-out forwards;
         }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
@@ -79,19 +80,16 @@
 
                     <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
                         <div>
-                            <label for="student-name-input" class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">학번·이름 또는 닉네임</label>
-                            <input
-                                type="text"
-                                id="student-name-input"
-                                maxlength="20"
-                                placeholder="예: 20315 김전자 또는 번개돌이"
-                                class="w-full text-lg font-bold px-4 py-4 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors"
-                            >
+                            <label for="student-name-input" class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">이름</label>
+                            <input type="text" id="student-name-input" maxlength="30" autocomplete="name" placeholder="이름 입력" class="w-full text-base font-bold px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors">
                         </div>
-                        <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 ml-1">이름이나 닉네임을 1글자 이상 입력해 주세요.</p>
-                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">
-                            학습 시작하기 →
-                        </button>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label for="student-class-input" class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">반</label><input type="number" id="student-class-input" min="1" max="99" inputmode="numeric" placeholder="예: 2" class="w-full text-base font-bold px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors"></div>
+                            <div><label for="student-number-input" class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">번호</label><input type="number" id="student-number-input" min="1" max="99" inputmode="numeric" placeholder="예: 15" class="w-full text-base font-bold px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors"></div>
+                        </div>
+                        <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 ml-1">이름, 반, 번호를 올바르게 입력해 주세요.</p>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">이름·반·번호와 퀴즈 점수를 수업 기록으로 저장합니다. 교사 계정만 학습 결과를 조회할 수 있습니다.</p>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">학습 시작하기 →</button>
                     </form>
 
                     <!-- 이 기기에서 최근 접속한 학생 빠른 선택 영역 -->
@@ -219,6 +217,7 @@
                         <div id="result-score" class="text-5xl font-black text-blue-600 mb-2">100점</div>
                         <div id="result-detail" class="text-sm font-bold text-slate-600">5문제 중 5문제 정답</div>
                     </div>
+                    <p id="cloud-save-status" class="text-xs font-bold text-slate-500 mb-5">점수 저장 상태를 확인합니다.</p>
 
                     <!-- 문항별 O/X 요약 -->
                     <div id="result-summary-list" class="text-left space-y-2 mb-6"></div>
@@ -420,7 +419,7 @@
             <div class="text-4xl mb-2">⚠️</div>
             <h3 class="text-xl font-black text-slate-900 mb-2">학습 기록 초기화</h3>
             <p class="text-sm text-slate-600 mb-5 leading-relaxed">
-                <strong id="reset-target-name" class="text-rose-600">학생</strong> 님의 응시 횟수, 평균 점수, 오답 노트가 모두 0으로 초기화됩니다. 계속할까요?
+                <strong id="reset-target-name" class="text-rose-600">학생</strong> 님의 이 기기에 저장된 기록만 초기화됩니다. Supabase에 저장된 교사 조회 기록은 삭제되지 않습니다.
             </p>
             <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" onclick="closeResetModal()" class="py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
@@ -437,17 +436,12 @@
     <div id="admin-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
             <div class="text-4xl mb-2">🔒</div>
-            <h3 class="text-xl font-black text-slate-900 mb-1">교사 관리자 접속</h3>
-            <p class="text-xs text-slate-500 mb-4">관리자 비밀번호를 입력해 주세요.</p>
+            <h3 class="text-xl font-black text-slate-900 mb-1">교사 계정으로 로그인</h3>
+            <p class="text-xs text-slate-500 mb-4">담당 교사 이메일과 비밀번호를 입력해 주세요.</p>
             <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
-                <input
-                    type="password"
-                    id="admin-pw-input"
-                    inputmode="numeric"
-                    placeholder="비밀번호 입력"
-                    class="w-full text-center text-xl font-black tracking-widest px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white"
-                >
-                <p id="admin-pw-error" class="hidden text-xs font-bold text-rose-600">비밀번호가 일치하지 않습니다. 다시 확인해 주세요.</p>
+                <input type="email" id="teacher-email-input" autocomplete="username" placeholder="교사 이메일" class="w-full text-sm font-bold px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white">
+                <input type="password" id="admin-pw-input" autocomplete="current-password" placeholder="비밀번호" class="w-full text-sm font-bold px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white">
+                <p id="admin-pw-error" class="hidden text-xs font-bold text-rose-600">로그인하지 못했습니다. 계정 정보를 확인해 주세요.</p>
                 <div class="grid grid-cols-2 gap-2.5 pt-1">
                     <button type="button" onclick="closeAdminPwModal()" class="py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
                         취소
@@ -483,121 +477,73 @@
         전자회로 필기 연습용 모바일 웹앱 (100문항) · 학생 개별 저장 및 교사 관리 지원
     </footer>
 
-    <!-- 1. 선택적 실시간 온라인 동기화 (클라우드 설정이 존재할 때만 안전하게 동적 로드) -->
+    <!-- Supabase: public student inserts, teacher-only result reads -->
     <script>
+        const SUPABASE_URL = 'https://eqqojvhmduhenvkudxwv.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_fie8MMTWtiKE4gGOSIXOAw_5VP8rr_J';
         window.onlineSync = {
-            enabled: false,
-            studentsData: [],
-            questionStatsMap: {},
-            db: null,
-            appId: 'electronic-circuit-quiz-v1',
-            _firestoreHelpers: null,
-
-            async init() {
-                try {
-                    if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                        this.updateStatusDot(false);
-                        return;
-                    }
-                    const firebaseConfig = typeof __firebase_config === 'string'
-                        ? JSON.parse(__firebase_config)
-                        : __firebase_config;
-                    if (!firebaseConfig || !firebaseConfig.apiKey) {
-                        this.updateStatusDot(false);
-                        return;
-                    }
-
-                    if (typeof __app_id !== 'undefined' && __app_id) {
-                        this.appId = __app_id;
-                    }
-
-                    const [appMod, authMod, fsMod] = await Promise.all([
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-                    ]);
-
-                    const app = appMod.initializeApp(firebaseConfig);
-                    const auth = authMod.getAuth(app);
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await authMod.signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await authMod.signInAnonymously(auth);
-                    }
-
-                    this.db = fsMod.getFirestore(app);
-                    const { collection, onSnapshot, doc, setDoc, increment } = fsMod;
-                    this._firestoreHelpers = { doc, setDoc, increment };
-                    this.enabled = true;
-                    this.updateStatusDot(true);
-
-                    const studentsCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'student_scores');
-                    onSnapshot(studentsCol, (snapshot) => {
-                        const list = [];
-                        snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
-                        this.studentsData = list;
-                        if (typeof window.renderOnlineStatsUI === 'function') window.renderOnlineStatsUI();
-                        if (typeof window.refreshAdminIfOpen === 'function') window.refreshAdminIfOpen();
-                    }, () => {});
-
-                    const qStatsCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'question_stats');
-                    onSnapshot(qStatsCol, (snapshot) => {
-                        const map = {};
-                        snapshot.forEach(docSnap => { map[docSnap.id] = docSnap.data(); });
-                        this.questionStatsMap = map;
-                        if (typeof window.renderOnlineStatsUI === 'function') window.renderOnlineStatsUI();
-                        if (typeof window.refreshAdminIfOpen === 'function') window.refreshAdminIfOpen();
-                    }, () => {});
-                } catch (err) {
-                    this.enabled = false;
-                    this.updateStatusDot(false);
-                }
-            },
-
+            enabled: false, studentsData: [], questionStatsMap: {},
+            client: window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false }
+            }),
+            async init() { this.updateStatusDot(false); },
             updateStatusDot(isOnline) {
                 const dot = document.getElementById('online-status-dot');
-                if (!dot) return;
-                dot.className = isOnline
-                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse'
-                    : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+                if (dot) dot.className = isOnline ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-400';
             },
-
-            async uploadStudentProfile(name, profile) {
-                if (!this.enabled || !this.db || !this._firestoreHelpers || !name) return;
-                try {
-                    const { doc, setDoc } = this._firestoreHelpers;
-                    const safeDocId = encodeURIComponent(name).replace(/%/g, '_');
-                    const avgScore = profile.attempts > 0
-                        ? Math.round((profile.totalScoreSum || 0) / profile.attempts)
-                        : 0;
-                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'student_scores', safeDocId);
-                    await setDoc(ref, {
-                        name: name,
-                        attempts: profile.attempts || 0,
-                        avgScore: avgScore,
-                        bestScore: profile.bestScore || avgScore,
-                        wrongCount: (profile.wrongIds || []).length,
-                        solvedCount: (profile.solvedIds || []).length,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                } catch (e) {}
+            async saveAttempt(a) {
+                return await this.client.from('quiz_attempts').insert({
+                    student_name: a.studentName, class_no: a.classNo, student_no: a.studentNo,
+                    score: a.score, max_score: 100, question_count: a.answers.length,
+                    quiz_mode: a.quizMode, answers: a.answers, solved_ids: a.solvedIds, wrong_ids: a.wrongIds
+                });
             },
-
-            async recordQuestionAnswer(questionId, isCorrect) {
-                if (!this.enabled || !this.db || !this._firestoreHelpers) return;
-                try {
-                    const { doc, setDoc, increment } = this._firestoreHelpers;
-                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'question_stats', `q_${questionId}`);
-                    await setDoc(ref, {
-                        total: increment(1),
-                        wrong: increment(isCorrect ? 0 : 1)
-                    }, { merge: true });
-                } catch (e) {}
+            async loginTeacher(email, password) {
+                const { data, error } = await this.client.auth.signInWithPassword({ email, password });
+                if (error) return { error };
+                if (data.user?.app_metadata?.role !== 'teacher') {
+                    await this.client.auth.signOut();
+                    return { error: new Error('Teacher role required') };
+                }
+                const { data: rows, error: readError } = await this.client.from('quiz_attempts')
+                    .select('student_name,class_no,student_no,score,answers,solved_ids,wrong_ids,created_at')
+                    .order('created_at', { ascending: false });
+                if (readError) { await this.client.auth.signOut(); return { error: readError }; }
+                const groups = new Map(), stats = {};
+                for (const row of (rows || [])) {
+                    const key = `${row.class_no}-${row.student_no}-${row.student_name}`;
+                    let g = groups.get(key);
+                    if (!g) {
+                        g = { name: `${row.class_no}반 ${row.student_no}번 ${row.student_name}`, attempts: 0, sum: 0, avgScore: 0,
+                            bestScore: 0, wrongIds: row.wrong_ids || [], solvedIds: row.solved_ids || [],
+                            updatedAt: new Date(row.created_at).getTime(), source: 'online' };
+                        groups.set(key, g);
+                    }
+                    g.attempts++; g.sum += row.score; g.bestScore = Math.max(g.bestScore, row.score);
+                    for (const ans of (row.answers || [])) {
+                        const qkey = `q_${ans.question_id}`;
+                        if (!stats[qkey]) stats[qkey] = { total: 0, wrong: 0 };
+                        stats[qkey].total++;
+                        if (!ans.correct) stats[qkey].wrong++;
+                    }
+                }
+                for (const g of groups.values()) {
+                    g.avgScore = Math.round(g.sum / g.attempts);
+                    g.wrongCount = g.wrongIds.length; g.solvedCount = g.solvedIds.length;
+                }
+                this.studentsData = Array.from(groups.values()); this.questionStatsMap = stats;
+                this.enabled = true; this.updateStatusDot(true);
+                return { error: null };
+            },
+            async logoutTeacher() {
+                await this.client.auth.signOut();
+                this.enabled = false; this.studentsData = []; this.questionStatsMap = {};
+                this.updateStatusDot(false);
             }
         };
     </script>
 
-    <!-- 2. 핵심 퀴즈 엔진, 문제은행(100문항), 로컬 프로필 & 교사 관리자 제어 스크립트 -->
+    <!-- 2. 핵심 퀴즈 엔진    <!-- 2. 핵심 퀴즈 엔진, 문제은행(100문항), 로컬 프로필 & 교사 관리자 제어 스크립트 -->
     <script>
         // =========================================================================
         // [문제은행 데이터] 고2 전자회로 교과서 전 단원 핵심 100문항
@@ -1968,9 +1914,6 @@
             store.users[currentUserName] = profile;
             store.lastUser = currentUserName;
             saveAllProfiles(store);
-            if (window.onlineSync && window.onlineSync.enabled) {
-                window.onlineSync.uploadStudentProfile(currentUserName, profile);
-            }
         }
 
         function escapeHtml(str) {
@@ -2010,6 +1953,10 @@
         let activeQuestions = [];
         let currentQuestionIndex = 0;
         let userResults = [];
+        let userAnswers = [];
+        let currentStudentName = '';
+        let currentClassNo = null;
+        let currentStudentNo = null;
         let currentQuizMode = 'random'; // 'random' | 'wrong'
         let currentOnlineTab = 'ranking';
         let isOptionSelected = false;
@@ -2035,59 +1982,53 @@
             progressText.textContent = '접속 대기';
             progressBar.style.width = '0%';
             document.getElementById('login-error-msg').classList.add('hidden');
-
-            const input = document.getElementById('student-name-input');
-            input.value = currentUserName || '';
+            document.getElementById('student-name-input').value = currentStudentName || '';
+            document.getElementById('student-class-input').value = currentClassNo || '';
+            document.getElementById('student-number-input').value = currentStudentNo || '';
 
             const store = loadAllProfiles();
-            const recentNames = Object.keys(store.users).sort((a, b) => {
-                return (store.users[b].lastActive || 0) - (store.users[a].lastActive || 0);
-            });
-
-            const recentBox = document.getElementById('recent-users-box');
-            const recentList = document.getElementById('recent-users-list');
-            if (recentNames.length > 0) {
-                recentBox.classList.remove('hidden');
-                recentList.innerHTML = '';
-                recentNames.slice(0, 8).forEach(name => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'text-xs font-bold bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 px-3 py-2 rounded-xl transition-colors';
-                    btn.textContent = name;
-                    btn.addEventListener('click', () => loginAsStudent(name));
-                    recentList.appendChild(btn);
+            const recent = Object.keys(store.users).filter(key => store.users[key].classNo && store.users[key].studentNo)
+                .sort((a, b) => (store.users[b].lastActive || 0) - (store.users[a].lastActive || 0));
+            const box = document.getElementById('recent-users-box'), list = document.getElementById('recent-users-list');
+            if (recent.length) {
+                box.classList.remove('hidden'); list.innerHTML = '';
+                recent.slice(0, 8).forEach(key => {
+                    const p = store.users[key], name = p.studentName || key, btn = document.createElement('button');
+                    btn.type = 'button'; btn.className = 'text-xs font-bold bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 px-3 py-2 rounded-xl transition-colors';
+                    btn.textContent = `${p.classNo}반 ${p.studentNo}번 ${name}`;
+                    btn.addEventListener('click', () => loginAsStudent(name, p.classNo, p.studentNo));
+                    list.appendChild(btn);
                 });
-            } else {
-                recentBox.classList.add('hidden');
-            }
+            } else box.classList.add('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function handleLoginSubmit(event) {
             event.preventDefault();
-            const input = document.getElementById('student-name-input');
-            const errMsg = document.getElementById('login-error-msg');
-            const trimmed = input.value.trim();
-            if (!trimmed) {
-                errMsg.classList.remove('hidden');
-                input.focus();
-                return;
+            const name = document.getElementById('student-name-input').value.trim();
+            const classNo = Number(document.getElementById('student-class-input').value);
+            const studentNo = Number(document.getElementById('student-number-input').value);
+            const err = document.getElementById('login-error-msg');
+            if (!name || name.length > 30 || !Number.isInteger(classNo) || classNo < 1 || classNo > 99 ||
+                !Number.isInteger(studentNo) || studentNo < 1 || studentNo > 99) {
+                err.classList.remove('hidden'); return;
             }
-            errMsg.classList.add('hidden');
-            loginAsStudent(trimmed);
+            err.classList.add('hidden'); loginAsStudent(name, classNo, studentNo);
         }
 
-        function loginAsStudent(name) {
-            currentUserName = name;
+        function loginAsStudent(name, classNo, studentNo) {
+            currentStudentName = name; currentClassNo = Number(classNo); currentStudentNo = Number(studentNo);
+            currentUserName = `${currentClassNo}-${currentStudentNo}-${name}`;
             const profile = loadUserData();
+            profile.studentName = name; profile.classNo = currentClassNo; profile.studentNo = currentStudentNo;
             saveUserData(profile);
-            headerUserName.textContent = currentUserName;
-            headerUserBtn.classList.remove('hidden');
-            headerUserBtn.classList.add('flex');
+            headerUserName.textContent = `${currentClassNo}반 ${currentStudentNo}번`;
+            headerUserBtn.classList.remove('hidden'); headerUserBtn.classList.add('flex');
             goHome();
         }
 
         // =========================================================================
+        // 2. 학생 대시보드        // =========================================================================
         // 2. 학생 대시보드
         // =========================================================================
         function updateDashboard() {
@@ -2098,7 +2039,7 @@
             const solvedCount = (userData.solvedIds || []).filter(id => quizBank.some(q => q.id === id)).length;
             const coveragePct = Math.round((solvedCount / quizBank.length) * 100);
 
-            document.getElementById('dashboard-user-name').textContent = currentUserName;
+            document.getElementById('dashboard-user-name').textContent = `${currentClassNo}반 ${currentStudentNo}번 ${currentStudentName}`;
             document.getElementById('stat-attempts').textContent = `${attempts}회`;
             document.getElementById('stat-avg-score').textContent = `${avgScore}점`;
             document.getElementById('stat-wrong-count').textContent = `${wrongCount}개`;
@@ -2163,6 +2104,7 @@
 
             currentQuestionIndex = 0;
             userResults = [];
+            userAnswers = [];
             isOptionSelected = false;
 
             hideAllScreens();
@@ -2214,6 +2156,7 @@
             const correctIndex = currentData.answer;
             const isCorrect = Number(selectedIndex) === Number(correctIndex);
             userResults.push(isCorrect);
+            userAnswers.push(Number(selectedIndex));
 
             const allButtons = optionsContainer.querySelectorAll('button');
             allButtons.forEach((btn, idx) => {
@@ -2244,9 +2187,6 @@
                 }
                 saveUserData(userData);
 
-                if (window.onlineSync && window.onlineSync.enabled) {
-                    window.onlineSync.recordQuestionAnswer(currentData.id, isCorrect);
-                }
             } catch (e) {}
 
             // 해설 박스 표시
@@ -2300,6 +2240,20 @@
                 resultUserData.bestScore = score;
             }
             saveUserData(resultUserData);
+            const cloudStatus = document.getElementById('cloud-save-status');
+            cloudStatus.textContent = 'Supabase에 점수를 저장하고 있습니다…';
+            const answerRows = activeQuestions.map((q, i) => ({ question_id: q.id, correct: Boolean(userResults[i]), selected_index: userAnswers[i] }));
+            window.onlineSync.saveAttempt({
+                studentName: currentStudentName, classNo: currentClassNo, studentNo: currentStudentNo,
+                score, quizMode: currentQuizMode, answers: answerRows,
+                solvedIds: resultUserData.solvedIds || [], wrongIds: resultUserData.wrongIds || []
+            }).then(({ error }) => {
+                cloudStatus.textContent = error ? '저장하지 못했습니다. 인터넷 연결을 확인하고 교사에게 알려 주세요.' : '응시 결과를 데이터베이스에 저장했습니다.';
+                cloudStatus.className = error ? 'text-xs font-bold text-rose-600 mb-5' : 'text-xs font-bold text-emerald-700 mb-5';
+            }).catch(() => {
+                cloudStatus.textContent = '저장하지 못했습니다. 인터넷 연결을 확인하고 교사에게 알려 주세요.';
+                cloudStatus.className = 'text-xs font-bold text-rose-600 mb-5';
+            });
 
             let emoji = '👍';
             let title = '잘했어요!';
@@ -2310,7 +2264,7 @@
 
             document.getElementById('result-emoji').textContent = emoji;
             document.getElementById('result-title').textContent = title;
-            document.getElementById('result-subtitle').textContent = `${currentUserName} 님의 ${currentQuizMode === 'wrong' ? '오답 집중 복습' : '실전 테스트'} 결과`;
+            document.getElementById('result-subtitle').textContent = `${currentClassNo}반 ${currentStudentNo}번 ${currentStudentName} 님의 ${currentQuizMode === 'wrong' ? '오답 집중 복습' : '실전 테스트'} 결과`;
             document.getElementById('result-score').textContent = `${score}점`;
             document.getElementById('result-detail').textContent = `${total}문제 중 ${correctCount}문제 정답`;
 
@@ -2394,7 +2348,7 @@
         }
 
         function openResetModal() {
-            document.getElementById('reset-target-name').textContent = currentUserName || '학생';
+            document.getElementById('reset-target-name').textContent = currentStudentName || '학생';
             document.getElementById('reset-modal').classList.remove('hidden');
         }
 
@@ -2469,7 +2423,7 @@
             } else {
                 rankContainer.innerHTML = '';
                 students.forEach((st, idx) => {
-                    const isMe = st.name === currentUserName;
+                    const isMe = st.name === currentUserName || st.name === `${currentClassNo}반 ${currentStudentNo}번 ${currentStudentName}`;
                     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
                     const row = document.createElement('div');
                     row.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${isMe ? 'bg-indigo-50 border-indigo-300 shadow-sm' : 'bg-slate-50 border-slate-200'}`;
@@ -2548,56 +2502,40 @@
         };
 
         // =========================================================================
-        // 7. 교사 관리자 대시보드 (비밀번호: 111)
+        // 7. 교사 관리자 대시보드 (Supabase 교사 계정)
         // =========================================================================
-        const ADMIN_PASSWORD = '111';
-
         function openAdminPwModal() {
-            const modal = document.getElementById('admin-pw-modal');
-            const input = document.getElementById('admin-pw-input');
-            const errMsg = document.getElementById('admin-pw-error');
-            input.value = '';
-            errMsg.classList.add('hidden');
-            modal.classList.remove('hidden');
-            setTimeout(() => input.focus(), 50);
+            document.getElementById('teacher-email-input').value = '';
+            document.getElementById('admin-pw-input').value = '';
+            document.getElementById('admin-pw-error').classList.add('hidden');
+            document.getElementById('admin-pw-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-email-input').focus(), 50);
         }
+        function closeAdminPwModal() { document.getElementById('admin-pw-modal').classList.add('hidden'); }
 
-        function closeAdminPwModal() {
-            document.getElementById('admin-pw-modal').classList.add('hidden');
-        }
-
-        function verifyAdminPassword(event) {
+        async function verifyAdminPassword(event) {
             event.preventDefault();
-            const input = document.getElementById('admin-pw-input');
-            const errMsg = document.getElementById('admin-pw-error');
-            if (input.value.trim() === ADMIN_PASSWORD) {
-                closeAdminPwModal();
-                openAdminScreen();
-            } else {
-                errMsg.classList.remove('hidden');
-                input.value = '';
-                input.focus();
-            }
+            const email = document.getElementById('teacher-email-input').value.trim();
+            const password = document.getElementById('admin-pw-input').value;
+            const err = document.getElementById('admin-pw-error');
+            err.classList.add('hidden');
+            const { error } = await window.onlineSync.loginTeacher(email, password);
+            if (error) { err.textContent = '로그인할 수 없습니다. 교사 계정과 권한을 확인해 주세요.'; err.classList.remove('hidden'); return; }
+            closeAdminPwModal(); openAdminScreen();
         }
 
         function openAdminScreen() {
-            hideAllScreens();
-            adminScreen.classList.remove('hidden');
-            progressText.textContent = '교사 관리자';
-            progressBar.style.width = '100%';
-            switchAdminTab(currentAdminTab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            hideAllScreens(); adminScreen.classList.remove('hidden');
+            progressText.textContent = '교사 관리자'; progressBar.style.width = '100%';
+            switchAdminTab(currentAdminTab); window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function exitAdminScreen() {
-            if (currentUserName) {
-                goHome();
-            } else {
-                openLoginScreen();
-            }
+        async function exitAdminScreen() {
+            await window.onlineSync.logoutTeacher();
+            if (currentUserName) goHome(); else openLoginScreen();
         }
 
-        function switchAdminTab(tabName) {
+        function switchAdminTab(tabName) {        function switchAdminTab(tabName) {
             currentAdminTab = tabName;
             const tabs = ['students', 'analytics', 'bank'];
             tabs.forEach(t => {
@@ -2618,52 +2556,20 @@
         }
 
         function getMergedAdminStudents() {
+            if (window.onlineSync && window.onlineSync.enabled) return window.onlineSync.studentsData.slice();
             const store = loadAllProfiles();
-            const map = new Map();
-
-            Object.keys(store.users).forEach(name => {
-                const u = store.users[name];
-                const attempts = u.attempts || 0;
-                const avgScore = attempts > 0 ? Math.round((u.totalScoreSum || 0) / attempts) : 0;
+            return Object.entries(store.users).map(([key, u]) => {
+                const attempts = u.attempts || 0, avgScore = attempts ? Math.round((u.totalScoreSum || 0) / attempts) : 0;
                 const solvedIds = Array.isArray(u.solvedIds) ? u.solvedIds : [];
                 const wrongIds = Array.isArray(u.wrongIds) ? u.wrongIds : [];
-                map.set(name, {
-                    name,
-                    attempts,
-                    avgScore,
-                    bestScore: u.bestScore || avgScore,
-                    wrongCount: wrongIds.length,
-                    solvedCount: solvedIds.filter(id => quizBank.some(q => q.id === id)).length,
-                    wrongIds,
-                    source: 'local',
-                    updatedAt: u.lastActive || 0
-                });
+                const label = u.classNo && u.studentNo ? `${u.classNo}반 ${u.studentNo}번 ${u.studentName || key}` : key;
+                return { name: label, storageKey: key, attempts, avgScore, bestScore: u.bestScore || avgScore,
+                    wrongCount: wrongIds.length, solvedCount: solvedIds.filter(id => quizBank.some(q => q.id === id)).length,
+                    wrongIds, source: 'local', updatedAt: u.lastActive || 0 };
             });
-
-            if (window.onlineSync && window.onlineSync.enabled && Array.isArray(window.onlineSync.studentsData)) {
-                window.onlineSync.studentsData.forEach(st => {
-                    if (!st.name) return;
-                    const existing = map.get(st.name);
-                    if (!existing || (st.updatedAt || 0) >= existing.updatedAt) {
-                        map.set(st.name, {
-                            name: st.name,
-                            attempts: st.attempts || 0,
-                            avgScore: st.avgScore || 0,
-                            bestScore: st.bestScore || st.avgScore || 0,
-                            wrongCount: st.wrongCount || 0,
-                            solvedCount: st.solvedCount || (existing ? existing.solvedCount : 0),
-                            wrongIds: existing ? existing.wrongIds : [],
-                            source: 'online',
-                            updatedAt: st.updatedAt || 0
-                        });
-                    }
-                });
-            }
-
-            return Array.from(map.values());
         }
 
-        function renderAdminSummary() {
+        function renderAdminSummary() {        function renderAdminSummary() {
             const students = getMergedAdminStudents();
             const totalStudents = students.length;
             const totalAttempts = students.reduce((sum, s) => sum + (s.attempts || 0), 0);
@@ -2720,7 +2626,7 @@
                 const needsCare = st.attempts > 0 && st.avgScore < 60;
                 const card = document.createElement('div');
                 card.className = `p-4 rounded-2xl border ${needsCare ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'}`;
-                const safeNameAttr = escapeHtml(st.name).replace(/'/g, '&#39;');
+                const safeNameAttr = escapeHtml(st.storageKey || st.name).replace(/'/g, '&#39;');
                 card.innerHTML = `
                     <div class="flex items-start justify-between gap-2 mb-2">
                         <div class="min-w-0">
@@ -2960,8 +2866,9 @@
                 window.onlineSync.init();
             }
             const store = loadAllProfiles();
-            if (store.lastUser && store.users[store.lastUser]) {
-                loginAsStudent(store.lastUser);
+            if (store.lastUser && store.users[store.lastUser] && store.users[store.lastUser].classNo && store.users[store.lastUser].studentNo) {
+                const last = store.users[store.lastUser];
+                loginAsStudent(last.studentName || store.lastUser, last.classNo, last.studentNo);
             } else {
                 openLoginScreen();
             }
