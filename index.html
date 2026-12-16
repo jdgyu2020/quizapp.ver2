@@ -11,9 +11,16 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
-        body {
+       body {
             font-family: 'Noto Sans KR', 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
+
+            /* 배경 이미지 추가 */
+            background-image: linear-gradient(rgba(241, 245, 249, 0.7), rgba(241, 245, 249, 0.7)), url('bg.png');
+            background-size: cover;        /* 화면에 꽉 차게 채우기 */
+            background-position: center;   /* 이미지 중앙 정렬 */
+            background-attachment: fixed;  /* 스크롤해도 배경 고정 */
+            background-repeat: no-repeat;  /* 이미지 반복 방지 */
         }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
