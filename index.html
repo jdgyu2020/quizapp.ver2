@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전자회로 필기 연습 퀴즈 (100문항)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- 상단 고정 헤더 -->
+    <header class="bg-white/95 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-2xl mx-auto px-4 py-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <button type="button" onclick="goHome()" class="flex items-center gap-2 text-left group">
+                    <span class="text-2xl">⚡</span>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-black text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">전자회로 필기 퀴즈</h1>
+                        <p class="text-[11px] font-bold text-slate-400">고2 핵심 100문항 · 모바일 연습장</p>
+                    </div>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="header-user-btn" onclick="openLoginScreen()" class="hidden items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
+                        <span>👤</span>
+                        <span id="header-user-name" class="max-w-[90px] truncate">학생</span>
+                        <span class="text-[10px] text-blue-500">변경</span>
+                    </button>
+                    <span id="progress-text" class="text-xs font-black text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-xl">대기 중</span>
+                </div>
+            </div>
+            <!-- 상단 진행률 바 -->
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                <div id="progress-bar" class="bg-blue-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 컨테이너 -->
+    <main class="flex-grow flex items-start justify-center p-3 sm:p-5">
+        <div class="w-full max-w-2xl">
+
+            <!-- 0. 로그인 / 학생 프로필 선택 화면 -->
+            <section id="login-screen" class="fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border border-slate-200">
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-50 text-4xl mb-3 shadow-inner">⚡</div>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">전자회로 필기 연습장</h2>
+                        <p class="text-sm sm:text-base text-slate-500 leading-relaxed">
+                            학번·이름 또는 닉네임을 입력하면<br>
+                            <strong class="text-blue-600">나만의 학습 기록과 오답 노트</strong>가 자동 저장됩니다.
+                        </p>
+                    </div>
+
+                    <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+                        <div>
+                            <label for="student-name-input" class="block text-xs font-bold text-slate-500 mb-1.5 ml-1">학번·이름 또는 닉네임</label>
+                            <input
+                                type="text"
+                                id="student-name-input"
+                                maxlength="20"
+                                placeholder="예: 20315 김전자 또는 번개돌이"
+                                class="w-full text-lg font-bold px-4 py-4 rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-600 focus:outline-none transition-colors"
+                            >
+                        </div>
+                        <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 ml-1">이름이나 닉네임을 1글자 이상 입력해 주세요.</p>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">
+                            학습 시작하기 →
+                        </button>
+                    </form>
+
+                    <!-- 이 기기에서 최근 접속한 학생 빠른 선택 영역 -->
+                    <div id="recent-users-box" class="hidden mt-6 pt-5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-400 mb-2.5">이 기기에서 최근 학습한 학생 (터치하여 바로 접속)</p>
+                        <div id="recent-users-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <!-- 교사 관리자 페이지 진입 버튼 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                        <button type="button" onclick="openAdminPwModal()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl transition-colors">
+                            <span>🔒</span>
+                            <span>교사 관리자 페이지</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 1. 학생 개별 대시보드 (홈 화면) -->
+            <section id="start-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-5">
+                        <div>
+                            <span class="inline-block text-xs font-black text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg mb-1">MY DASHBOARD</span>
+                            <h2 class="text-2xl font-black text-slate-900"><span id="dashboard-user-name" class="text-blue-600">학생</span> 님의 학습 현황</h2>
+                        </div>
+                    </div>
+
+                    <!-- 핵심 지표 3종 -->
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3 mb-5 text-center">
+                        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80">
+                            <div class="text-xs font-bold text-slate-500 mb-1">누적 응시</div>
+                            <div id="stat-attempts" class="text-xl sm:text-2xl font-black text-slate-900">0회</div>
+                        </div>
+                        <div class="bg-blue-50 rounded-2xl p-3.5 border border-blue-100">
+                            <div class="text-xs font-bold text-blue-700 mb-1">평균 점수</div>
+                            <div id="stat-avg-score" class="text-xl sm:text-2xl font-black text-blue-600">0점</div>
+                        </div>
+                        <div class="bg-rose-50 rounded-2xl p-3.5 border border-rose-100">
+                            <div class="text-xs font-bold text-rose-700 mb-1">남은 오답</div>
+                            <div id="stat-wrong-count" class="text-xl sm:text-2xl font-black text-rose-600">0개</div>
+                        </div>
+                    </div>
+
+                    <!-- 전체 문제은행 학습 진도율 바 -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 mb-6">
+                        <div class="flex items-center justify-between text-xs font-bold mb-2">
+                            <span class="text-slate-600">📚 전체 문제은행 학습 진도율</span>
+                            <span id="stat-coverage-text" class="text-blue-700">0 / 100문제 (0%)</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                            <div id="stat-coverage-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 주요 실행 버튼 3개 -->
+                    <div class="space-y-3">
+                        <button type="button" onclick="startQuiz('random')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all flex items-center justify-center gap-2">
+                            <span>📝 랜덤 5문제 실전 테스트 시작</span>
+                        </button>
+
+                        <button type="button" id="btn-open-wrong" onclick="openWrongNote()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border-2 border-rose-200 font-bold text-lg py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center gap-2">
+                            <span>📕 내 오답 노트 확인 & 복습</span>
+                            <span id="wrong-badge" class="bg-rose-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">0</span>
+                        </button>
+
+                        <button type="button" onclick="openOnlineStats()" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-2 border-indigo-200 font-bold text-lg py-3.5 px-6 rounded-2xl transition-all flex items-center justify-center gap-2">
+                            <span>🏆 실시간 우리 반 순위 & 오답률</span>
+                            <span id="online-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        </button>
+                    </div>
+
+                    <!-- 개인 기록 초기화 & 교사 관리자 진입 링크 -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button type="button" onclick="openResetModal()" class="text-xs font-bold text-slate-400 hover:text-rose-600 transition-colors">
+                            내 학습 기록 초기화
+                        </button>
+                        <button type="button" onclick="openAdminPwModal()" class="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-colors">
+                            <span>🔒</span>
+                            <span>교사 관리자</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. 퀴즈 풀이 화면 -->
+            <section id="quiz-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-5 sm:p-7 border border-slate-200">
+                    <!-- 단원 및 모드 배지 -->
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span id="question-category" class="text-xs sm:text-sm font-black text-blue-700 bg-blue-50 px-3 py-1 rounded-xl">단원</span>
+                        <span id="quiz-mode-badge" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">실전 테스트</span>
+                    </div>
+
+                    <!-- 문제 텍스트 -->
+                    <h2 id="question-text" class="text-lg sm:text-xl font-black text-slate-900 leading-snug mb-6">
+                        문제가 여기에 표시됩니다.
+                    </h2>
+
+                    <!-- 4지선다 보기 영역 -->
+                    <div id="options-container" class="space-y-3"></div>
+
+                    <!-- 즉시 정답 및 해설 박스 -->
+                    <div id="feedback-box" class="hidden mt-6 p-5 rounded-2xl border-2 fade-in">
+                        <div id="feedback-title" class="text-lg font-black mb-2"></div>
+                        <p id="feedback-explanation" class="text-sm sm:text-base leading-relaxed font-medium"></p>
+                    </div>
+
+                    <!-- 다음 문제 / 결과 보기 버튼 -->
+                    <button type="button" id="next-btn" onclick="nextQuestion()" class="hidden mt-5 w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">
+                        다음 문제 →
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. 결과 화면 -->
+            <section id="result-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border border-slate-200 text-center">
+                    <div id="result-emoji" class="text-5xl mb-3">🎉</div>
+                    <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-slate-900 mb-1">수고했어요!</h2>
+                    <p id="result-subtitle" class="text-sm sm:text-base text-slate-500 mb-6"></p>
+
+                    <div class="bg-slate-50 rounded-3xl p-6 border border-slate-200 mb-6">
+                        <div class="text-xs font-bold text-slate-500 mb-1">이번 테스트 점수</div>
+                        <div id="result-score" class="text-5xl font-black text-blue-600 mb-2">100점</div>
+                        <div id="result-detail" class="text-sm font-bold text-slate-600">5문제 중 5문제 정답</div>
+                    </div>
+
+                    <!-- 문항별 O/X 요약 -->
+                    <div id="result-summary-list" class="text-left space-y-2 mb-6"></div>
+
+                    <div class="space-y-3">
+                        <button type="button" onclick="startQuiz('random')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">
+                            🔄 새 랜덤 5문제 다시 풀기
+                        </button>
+                        <button type="button" id="result-wrong-btn" onclick="openWrongNote()" class="hidden w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border-2 border-rose-200 font-bold text-lg py-3.5 px-6 rounded-2xl transition-all">
+                            📕 틀린 문제 오답 노트 복습하기
+                        </button>
+                        <button type="button" onclick="goHome()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base py-3.5 px-6 rounded-2xl transition-all">
+                            🏠 내 대시보드로 돌아가기
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. 오답 노트 화면 -->
+            <section id="wrong-note-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-5 sm:p-7 border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">📕 내 오답 노트</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">다시 풀어 맞히면 오답 노트에서 자동 졸업합니다.</p>
+                        </div>
+                        <button type="button" onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl shrink-0">
+                            ← 홈으로
+                        </button>
+                    </div>
+
+                    <button type="button" id="btn-retry-wrong" onclick="startQuiz('wrong')" class="hidden w-full mb-5 bg-rose-600 hover:bg-rose-700 text-white font-black text-lg py-4 px-6 rounded-2xl shadow-md transition-all">
+                        🔥 오답 노트 문제만 집중 다시 풀기
+                    </button>
+
+                    <div id="wrong-note-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- 5. 실시간 우리 반 순위 & 오답률 화면 -->
+            <section id="online-stats-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-5 sm:p-7 border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">🏆 우리 반 순위 & 오답률</h2>
+                            <p id="online-mode-desc" class="text-xs text-slate-500 mt-0.5">동기화 상태 확인 중...</p>
+                        </div>
+                        <button type="button" onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl shrink-0">
+                            ← 홈으로
+                        </button>
+                    </div>
+
+                    <!-- 탭 전환 버튼 -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl mb-5">
+                        <button type="button" id="tab-btn-ranking" onclick="switchOnlineTab('ranking')" class="py-2.5 px-3 rounded-xl font-black text-sm bg-white text-indigo-700 shadow-sm transition-all">
+                            🥇 우리 반 순위표
+                        </button>
+                        <button type="button" id="tab-btn-wrongrate" onclick="switchOnlineTab('wrongrate')" class="py-2.5 px-3 rounded-xl font-bold text-sm text-slate-600 hover:text-slate-900 transition-all">
+                            📉 문항별 오답률
+                        </button>
+                    </div>
+
+                    <!-- 탭 1: 순위표 -->
+                    <div id="online-tab-ranking" class="space-y-2.5">
+                        <div class="text-center py-8 text-slate-400 text-sm">순위 불러오는 중...</div>
+                    </div>
+
+                    <!-- 탭 2: 문항별 실시간 오답률 -->
+                    <div id="online-tab-wrongrate" class="hidden space-y-3">
+                        <div class="text-center py-8 text-slate-400 text-sm">오답률 분석 중...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. 교사용 관리자 대시보드 화면 (비밀번호: 111) -->
+            <section id="admin-screen" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-lg p-5 sm:p-6 border border-slate-200">
+                    <!-- 상단 헤더 -->
+                    <div class="flex items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
+                        <div>
+                            <span class="inline-block text-[11px] font-black bg-slate-900 text-white px-2.5 py-0.5 rounded-lg mb-1">TEACHER ADMIN</span>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900">🛠️ 교사 학업 관리 대시보드</h2>
+                        </div>
+                        <button type="button" onclick="exitAdminScreen()" class="text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl shrink-0">
+                            나가기 ✕
+                        </button>
+                    </div>
+
+                    <!-- 학급 전체 핵심 지표 4종 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 text-center">
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                            <div class="text-[11px] font-bold text-slate-500">등록 학생 수</div>
+                            <div id="admin-total-students" class="text-xl font-black text-slate-900 mt-0.5">0명</div>
+                        </div>
+                        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3">
+                            <div class="text-[11px] font-bold text-blue-700">전체 평균 점수</div>
+                            <div id="admin-class-avg" class="text-xl font-black text-blue-600 mt-0.5">0점</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+                            <div class="text-[11px] font-bold text-emerald-700">누적 총 응시</div>
+                            <div id="admin-total-attempts" class="text-xl font-black text-emerald-600 mt-0.5">0회</div>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3">
+                            <div class="text-[11px] font-bold text-indigo-700">평균 진도율</div>
+                            <div id="admin-avg-coverage" class="text-xl font-black text-indigo-600 mt-0.5">0%</div>
+                        </div>
+                    </div>
+
+                    <!-- 관리자 탭 메뉴 -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl mb-5">
+                        <button type="button" id="admin-tab-btn-students" onclick="switchAdminTab('students')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm bg-white text-slate-900 shadow-sm transition-all">
+                            👥 학생 관리
+                        </button>
+                        <button type="button" id="admin-tab-btn-analytics" onclick="switchAdminTab('analytics')" class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-all">
+                            📊 취약 문항
+                        </button>
+                        <button type="button" id="admin-tab-btn-bank" onclick="switchAdminTab('bank')" class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-all">
+                            📚 100문항
+                        </button>
+                    </div>
+
+                    <!-- 관리자 탭 1: 학생별 성적·진도 관리 -->
+                    <div id="admin-panel-students">
+                        <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                            <input
+                                type="text"
+                                id="admin-student-search"
+                                oninput="renderAdminStudents()"
+                                placeholder="학번 또는 이름 검색..."
+                                class="flex-grow text-sm font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none"
+                            >
+                            <select
+                                id="admin-student-sort"
+                                onchange="renderAdminStudents()"
+                                class="text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none"
+                            >
+                                <option value="score_desc">평균 점수 높은순</option>
+                                <option value="score_asc">집중지도 (점수 낮은순)</option>
+                                <option value="coverage_desc">학습 진도율 높은순</option>
+                                <option value="wrong_desc">오답 많은순</option>
+                                <option value="name_asc">학번·이름순</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                            <span id="admin-data-source-badge" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">로컬 저장소 기준</span>
+                            <button type="button" onclick="exportStudentsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3.5 py-2 rounded-xl shadow-sm transition-colors">
+                                📥 엑셀(CSV) 성적표 다운로드
+                            </button>
+                        </div>
+
+                        <div id="admin-students-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 관리자 탭 2: 취약 문항(오답 빈도) 분석 -->
+                    <div id="admin-panel-analytics" class="hidden">
+                        <p class="text-xs text-slate-500 mb-3">
+                            학생들이 가장 자주 틀리거나 오답 노트에 많이 쌓여 있는 문항 순위입니다.
+                        </p>
+                        <div id="admin-analytics-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 관리자 탭 3: 100문항 전체 문제은행 열람 -->
+                    <div id="admin-panel-bank" class="hidden">
+                        <div class="flex flex-col sm:flex-row gap-2 mb-3">
+                            <select
+                                id="admin-bank-category"
+                                onchange="renderAdminBank()"
+                                class="text-sm font-bold px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none"
+                            >
+                                <option value="ALL">전체 단원 (100문제)</option>
+                                <option value="1단원">1단원 · 반도체/다이오드</option>
+                                <option value="2단원">2단원 · 정류/전원/파형정형</option>
+                                <option value="3단원">3단원 · 트랜지스터/증폭기</option>
+                                <option value="4단원">4단원 · 연산증폭기(OP-Amp)</option>
+                                <option value="5단원">5단원 · 궤환/발진/변복조</option>
+                                <option value="6단원">6단원 · 펄스/디지털회로</option>
+                            </select>
+                            <input
+                                type="text"
+                                id="admin-bank-search"
+                                oninput="renderAdminBank()"
+                                placeholder="문제 키워드 검색 (예: 제너, 증폭, OP-Amp)..."
+                                class="flex-grow text-sm font-bold px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none"
+                            >
+                        </div>
+                        <div id="admin-bank-count" class="text-xs font-bold text-slate-500 mb-2">총 100문항 표시 중</div>
+                        <div id="admin-bank-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 개인 기록 초기화 확인 모달 (alert/confirm 대체) -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+            <div class="text-4xl mb-2">⚠️</div>
+            <h3 class="text-xl font-black text-slate-900 mb-2">학습 기록 초기화</h3>
+            <p class="text-sm text-slate-600 mb-5 leading-relaxed">
+                <strong id="reset-target-name" class="text-rose-600">학생</strong> 님의 응시 횟수, 평균 점수, 오답 노트가 모두 0으로 초기화됩니다. 계속할까요?
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeResetModal()" class="py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                    취소
+                </button>
+                <button type="button" onclick="confirmResetData()" class="py-3 px-4 rounded-2xl font-black text-white bg-rose-600 hover:bg-rose-700">
+                    초기화 실행
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 교사 관리자 비밀번호 입력 모달 (비밀번호: 111) -->
+    <div id="admin-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+            <div class="text-4xl mb-2">🔒</div>
+            <h3 class="text-xl font-black text-slate-900 mb-1">교사 관리자 접속</h3>
+            <p class="text-xs text-slate-500 mb-4">관리자 비밀번호를 입력해 주세요.</p>
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+                <input
+                    type="password"
+                    id="admin-pw-input"
+                    inputmode="numeric"
+                    placeholder="비밀번호 입력"
+                    class="w-full text-center text-xl font-black tracking-widest px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none bg-slate-50 focus:bg-white"
+                >
+                <p id="admin-pw-error" class="hidden text-xs font-bold text-rose-600">비밀번호가 일치하지 않습니다. 다시 확인해 주세요.</p>
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="closeAdminPwModal()" class="py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                        취소
+                    </button>
+                    <button type="submit" class="py-3 px-4 rounded-2xl font-black text-white bg-slate-900 hover:bg-slate-800">
+                        접속하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 관리자용 개별 학생 삭제 확인 모달 -->
+    <div id="delete-student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+            <div class="text-4xl mb-2">🗑️</div>
+            <h3 class="text-xl font-black text-slate-900 mb-2">학생 기록 삭제</h3>
+            <p class="text-sm text-slate-600 mb-5 leading-relaxed">
+                <strong id="delete-student-target" class="text-rose-600">학생</strong> 의 이 기기 저장 기록을 삭제하시겠습니까?
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeDeleteStudentModal()" class="py-3 px-4 rounded-2xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+                    취소
+                </button>
+                <button type="button" onclick="confirmDeleteStudent()" class="py-3 px-4 rounded-2xl font-black text-white bg-rose-600 hover:bg-rose-700">
+                    삭제하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center py-4 text-xs text-slate-400">
+        전자회로 필기 연습용 모바일 웹앱 (100문항) · 학생 개별 저장 및 교사 관리 지원
+    </footer>
+
+    <!-- 1. 선택적 실시간 온라인 동기화 (클라우드 설정이 존재할 때만 안전하게 동적 로드) -->
+    <script>
+        window.onlineSync = {
+            enabled: false,
+            studentsData: [],
+            questionStatsMap: {},
+            db: null,
+            appId: 'electronic-circuit-quiz-v1',
+            _firestoreHelpers: null,
+
+            async init() {
+                try {
+                    if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                        this.updateStatusDot(false);
+                        return;
+                    }
+                    const firebaseConfig = typeof __firebase_config === 'string'
+                        ? JSON.parse(__firebase_config)
+                        : __firebase_config;
+                    if (!firebaseConfig || !firebaseConfig.apiKey) {
+                        this.updateStatusDot(false);
+                        return;
+                    }
+
+                    if (typeof __app_id !== 'undefined' && __app_id) {
+                        this.appId = __app_id;
+                    }
+
+                    const [appMod, authMod, fsMod] = await Promise.all([
+                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+                        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+                    ]);
+
+                    const app = appMod.initializeApp(firebaseConfig);
+                    const auth = authMod.getAuth(app);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await authMod.signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await authMod.signInAnonymously(auth);
+                    }
+
+                    this.db = fsMod.getFirestore(app);
+                    const { collection, onSnapshot, doc, setDoc, increment } = fsMod;
+                    this._firestoreHelpers = { doc, setDoc, increment };
+                    this.enabled = true;
+                    this.updateStatusDot(true);
+
+                    const studentsCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'student_scores');
+                    onSnapshot(studentsCol, (snapshot) => {
+                        const list = [];
+                        snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
+                        this.studentsData = list;
+                        if (typeof window.renderOnlineStatsUI === 'function') window.renderOnlineStatsUI();
+                        if (typeof window.refreshAdminIfOpen === 'function') window.refreshAdminIfOpen();
+                    }, () => {});
+
+                    const qStatsCol = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'question_stats');
+                    onSnapshot(qStatsCol, (snapshot) => {
+                        const map = {};
+                        snapshot.forEach(docSnap => { map[docSnap.id] = docSnap.data(); });
+                        this.questionStatsMap = map;
+                        if (typeof window.renderOnlineStatsUI === 'function') window.renderOnlineStatsUI();
+                        if (typeof window.refreshAdminIfOpen === 'function') window.refreshAdminIfOpen();
+                    }, () => {});
+                } catch (err) {
+                    this.enabled = false;
+                    this.updateStatusDot(false);
+                }
+            },
+
+            updateStatusDot(isOnline) {
+                const dot = document.getElementById('online-status-dot');
+                if (!dot) return;
+                dot.className = isOnline
+                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse'
+                    : 'w-2.5 h-2.5 rounded-full bg-slate-400';
+            },
+
+            async uploadStudentProfile(name, profile) {
+                if (!this.enabled || !this.db || !this._firestoreHelpers || !name) return;
+                try {
+                    const { doc, setDoc } = this._firestoreHelpers;
+                    const safeDocId = encodeURIComponent(name).replace(/%/g, '_');
+                    const avgScore = profile.attempts > 0
+                        ? Math.round((profile.totalScoreSum || 0) / profile.attempts)
+                        : 0;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'student_scores', safeDocId);
+                    await setDoc(ref, {
+                        name: name,
+                        attempts: profile.attempts || 0,
+                        avgScore: avgScore,
+                        bestScore: profile.bestScore || avgScore,
+                        wrongCount: (profile.wrongIds || []).length,
+                        solvedCount: (profile.solvedIds || []).length,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                } catch (e) {}
+            },
+
+            async recordQuestionAnswer(questionId, isCorrect) {
+                if (!this.enabled || !this.db || !this._firestoreHelpers) return;
+                try {
+                    const { doc, setDoc, increment } = this._firestoreHelpers;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'question_stats', `q_${questionId}`);
+                    await setDoc(ref, {
+                        total: increment(1),
+                        wrong: increment(isCorrect ? 0 : 1)
+                    }, { merge: true });
+                } catch (e) {}
+            }
+        };
+    </script>
+
+    <!-- 2. 핵심 퀴즈 엔진, 문제은행(100문항), 로컬 프로필 & 교사 관리자 제어 스크립트 -->
+    <script>
+        // =========================================================================
+        // [문제은행 데이터] 고2 전자회로 교과서 전 단원 핵심 100문항
+        // =========================================================================
+        const quizBank = [
+            // --- 기본 핵심 20문항 (1~20) ---
+            {
+                id: 1,
+                category: "1단원 · 반도체 소자",
+                question: "진성 반도체인 규소(Si)에 5가 원소(인 P, 비소 As, 안티몬 Sb)를 소량 첨가하여 자유 전자가 다수 캐리어가 되도록 만든 반도체는?",
+                options: [
+                    "P형 반도체",
+                    "N형 반도체",
+                    "진성 반도체",
+                    "화합물 반도체"
+                ],
+                answer: 1,
+                explanation: "4가 원소(Si)에 5가 원소(도너 불순물)를 첨가하면 공유 결합 후 남는 전자가 자유 전자가 되어 다수 캐리어가 전자인 N형 반도체가 됩니다."
+            },
+            {
+                id: 2,
+                category: "1단원 · 특수 다이오드",
+                question: "역방향 항복 영역에서 일정한 전압을 유지하는 특성을 이용하여 주로 정전압(전압 안정화) 회로에 사용되는 다이오드는?",
+                options: [
+                    "제너 다이오드(Zener Diode)",
+                    "발광 다이오드(LED)",
+                    "포토 다이오드",
+                    "바랙터 다이오드"
+                ],
+                answer: 0,
+                explanation: "제너 다이오드는 역방향 바이어스의 항복 전압(제너 전압) 영역에서 전류가 변해도 양단 전압이 일정하게 유지되므로 정전압 회로에 사용됩니다."
+            },
+            {
+                id: 3,
+                category: "2단원 · 정류 및 전원회로",
+                question: "교류(AC)를 직류(DC)로 변환하는 정류 회로에서 출력에 남아 있는 맥동(리플) 성분을 줄여 매끄러운 직류로 만드는 회로는?",
+                options: [
+                    "증폭 회로",
+                    "발진 회로",
+                    "평활 회로(필터 회로)",
+                    "미분 회로"
+                ],
+                answer: 2,
+                explanation: "평활 회로는 커패시터(C)의 충·방전 작용이나 코일(L)의 전류 변화 억제 작용을 이용해 정류된 맥류에서 리플을 줄이고 평탄한 직류를 만듭니다."
+            },
+            {
+                id: 4,
+                category: "2단원 · 정류 및 전원회로",
+                question: "반파 정류 회로와 비교한 전파 정류 회로의 특징으로 옳은 것은?",
+                options: [
+                    "출력 직류 평균 전압이 반파 정류의 절반이다.",
+                    "맥동률(리플률)이 반파 정류보다 작아 평활이 쉽다.",
+                    "출력 맥동 주파수가 입력 주파수와 같다.",
+                    "정류 효율이 반파 정류보다 낮다."
+                ],
+                answer: 1,
+                explanation: "전파 정류는 교류의 양(+)과 음(-) 반주기를 모두 정류하므로 평균 전압과 정류 효율이 2배 높고 맥동률(48%)이 반파(121%)보다 훨씬 작습니다."
+            },
+            {
+                id: 5,
+                category: "2단원 · 파형 정형 회로",
+                question: "입력 교류 신호의 파형 모양은 그대로 유지하면서 직류(DC) 전압 레벨만을 위나 아래로 이동시키는 회로는?",
+                options: [
+                    "클리퍼(Clipper) 회로",
+                    "클램퍼(Clamper) 회로",
+                    "정류 회로",
+                    "적분 회로"
+                ],
+                answer: 1,
+                explanation: "클램퍼(직류 재생) 회로는 커패시터와 다이오드를 이용해 파형을 자르지 않고 전체 기준 전위(DC 레벨)만 이동시킵니다."
+            },
+            {
+                id: 6,
+                category: "3단원 · 트랜지스터 기초",
+                question: "NPN형 바이폴라 접합 트랜지스터(BJT)가 정상적인 '증폭(활성 영역)' 동작을 하기 위한 바이어스 조건은?",
+                options: [
+                    "베이스-이미터(BE) 순방향, 베이스-컬렉터(BC) 역방향",
+                    "베이스-이미터(BE) 역방향, 베이스-컬렉터(BC) 순방향",
+                    "BE 접합과 BC 접합 모두 순방향",
+                    "BE 접합과 BC 접합 모두 역방향"
+                ],
+                answer: 0,
+                explanation: "트랜지스터가 활성(증폭) 영역에서 동작하려면 입력 측(BE)은 순방향 바이어스, 출력 측(BC)은 역방향 바이어스를 인가해야 합니다."
+            },
+            {
+                id: 7,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "트랜지스터의 3가지 기본 증폭 방식 중 전압 이득과 전류 이득이 모두 크고, 입력 신호와 출력 신호의 위상이 180° 반전되는 회로는?",
+                options: [
+                    "공통 베이스(CB) 증폭기",
+                    "공통 이미터(CE) 증폭기",
+                    "공통 컬렉터(CC) 증폭기",
+                    "이미터 팔로워"
+                ],
+                answer: 1,
+                explanation: "공통 이미터(CE) 증폭기는 전압·전류·전력 이득이 모두 커서 가장 널리 쓰이며, 입출력 위상이 180° 반전됩니다."
+            },
+            {
+                id: 8,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "전압 이득은 약 1이지만 입력 임피던스가 매우 크고 출력 임피던스가 매우 작아 회로 간 임피던스 정합(버퍼)에 쓰이는 회로는?",
+                options: [
+                    "공통 컬렉터(CC / 이미터 팔로워) 회로",
+                    "공통 베이스(CB) 회로",
+                    "공통 이미터(CE) 회로",
+                    "C급 전력 증폭기"
+                ],
+                answer: 0,
+                explanation: "공통 컬렉터(이미터 팔로워) 회로는 전압 이득 ≈ 1, 입출력 동위상이며 높은 입력 임피던스와 낮은 출력 임피던스 덕분에 완충(버퍼) 회로로 쓰입니다."
+            },
+            {
+                id: 9,
+                category: "3단원 · 바이어스 회로",
+                question: "트랜지스터 바이어스 회로 중 온도 변화나 전류 증폭률(β) 편차에 관계없이 동작점(Q점)이 가장 안정적으로 유지되는 회로는?",
+                options: [
+                    "고정 바이어스 회로",
+                    "전압 분배기(자기) 바이어스 회로",
+                    "무바이어스 회로",
+                    "단순 직렬 바이어스 회로"
+                ],
+                answer: 1,
+                explanation: "전압 분배기 바이어스 회로는 베이스 전압을 두 저항으로 분압하고 이미터 저항(RE)의 부궤환 효과를 이용해 동작점 안정도가 가장 뛰어납니다."
+            },
+            {
+                id: 10,
+                category: "3단원 · 전계효과 트랜지스터(FET)",
+                question: "바이폴라 트랜지스터(BJT)와 비교한 전계효과 트랜지스터(FET)의 가장 대표적인 특징으로 옳은 것은?",
+                options: [
+                    "전류 제어 소자이며 입력 임피던스가 매우 낮다.",
+                    "전압 제어 소자이며 입력 임피던스가 매우 높다.",
+                    "소수 캐리어와 다수 캐리어를 모두 사용하는 쌍극성 소자이다.",
+                    "열폭주 현상이 BJT보다 훨씬 심하다."
+                ],
+                answer: 1,
+                explanation: "FET는 게이트 전압으로 드레인 전류를 제어하는 단극성(다수 캐리어만 사용) 전압 제어 소자이며, 입력 임피던스가 매우 높고 열폭주가 거의 없습니다."
+            },
+            {
+                id: 11,
+                category: "4단원 · 연산증폭기(OP-Amp)",
+                question: "이상적인 연산증폭기(Ideal OP-Amp)의 특성으로 옳지 않은 것은?",
+                options: [
+                    "개방 루프 전압 이득이 무한대(∞)이다.",
+                    "입력 임피던스가 무한대(∞)이다.",
+                    "출력 임피던스가 0이다.",
+                    "주파수 대역폭이 매우 좁다."
+                ],
+                answer: 3,
+                explanation: "이상적인 OP-Amp는 이득 ∞, 입력 임피던스 ∞, 출력 임피던스 0, 대역폭 ∞, 동상 신호 제거비(CMRR) ∞ 의 특성을 갖습니다."
+            },
+            {
+                id: 12,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 반전 증폭기에서 입력 저항 R1 = 10 kΩ, 귀환 저항 Rf = 50 kΩ 일 때 폐루프 전압 이득(Av)은?",
+                options: [
+                    "-5",
+                    "+5",
+                    "-6",
+                    "+6"
+                ],
+                answer: 0,
+                explanation: "반전 증폭기의 전압 이득 공식은 Av = -Rf / R1 = -50kΩ / 10kΩ = -5 입니다."
+            },
+            {
+                id: 13,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 비반전 증폭기에서 입력 측 접지 저항 R1 = 10 kΩ, 귀환 저항 Rf = 40 kΩ 일 때 폐루프 전압 이득(Av)은?",
+                options: [
+                    "4",
+                    "5",
+                    "-4",
+                    "-5"
+                ],
+                answer: 1,
+                explanation: "비반전 증폭기의 전압 이득 공식은 Av = 1 + (Rf / R1) = 1 + (40kΩ / 10kΩ) = 5 입니다."
+            },
+            {
+                id: 14,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 비반전 증폭기에서 출력을 반전(-) 입력 단자에 직접 연결(Rf = 0, R1 = ∞)하여 전압 이득이 정확히 +1이 되도록 만든 버퍼 회로는?",
+                options: [
+                    "반전 가산기",
+                    "전압 팔로워(Voltage Follower)",
+                    "적분기",
+                    "비교기"
+                ],
+                answer: 1,
+                explanation: "전압 팔로워는 이득이 1이고 입력 임피던스가 매우 크며 출력 임피던스가 매우 작아 신호원 보호 및 임피던스 정합용 버퍼로 쓰입니다."
+            },
+            {
+                id: 15,
+                category: "5단원 · 궤환 회로",
+                question: "출력 신호의 일부를 입력 신호와 '반대 위상(180° 차이)'으로 되돌려 보내 이득은 줄어들지만 안정도·대역폭·왜곡 특성을 크게 개선하는 방식은?",
+                options: [
+                    "정궤환(Positive Feedback)",
+                    "부궤환(Negative Feedback)",
+                    "개방 루프(Open Loop)",
+                    "공진 궤환"
+                ],
+                answer: 1,
+                explanation: "부궤환은 증폭기의 이득 안정화, 비선형 왜곡 감소, 대역폭 확장, 잡음 감소 효과를 제공합니다."
+            },
+            {
+                id: 16,
+                category: "5단원 · 발진회로",
+                question: "외부 입력 신호 없이 스스로 일정한 주파수의 교류 신호를 계속 발생시키는 발진기의 바르크하우젠(Barkhausen) 발진 조건으로 옳은 것은?",
+                options: [
+                    "루프 이득 |Aβ| = 1, 루프 위상차 0°(또는 360°의 정수배)",
+                    "루프 이득 |Aβ| < 1, 루프 위상차 180°",
+                    "루프 이득 |Aβ| = 0, 루프 위상차 90°",
+                    "루프 이득 |Aβ| = 1, 루프 위상차 180°"
+                ],
+                answer: 0,
+                explanation: "발진이 지속되려면 정궤환(위상차 0° 또는 360°)이면서 증폭도와 귀환율의 곱(|Aβ|)이 1이 되어야 합니다."
+            },
+            {
+                id: 17,
+                category: "5단원 · 발진회로",
+                question: "수정(Quartz) 조각의 압전 효과를 이용하여 주파수 안정도가 매우 뛰어난 고주파 클록 신호를 만들어 내는 발진 회로는?",
+                options: [
+                    "빈 브리지 발진기",
+                    "수정 발진기(Crystal Oscillator)",
+                    "RC 이상형 발진기",
+                    "비안정 멀티바이브레이터"
+                ],
+                answer: 1,
+                explanation: "수정 발진기는 수정 진동자의 매우 높은 Q값과 압전 효과 덕분에 온도나 전원 변화에도 발진 주파수가 극도로 안정적입니다."
+            },
+            {
+                id: 18,
+                category: "5단원 · 발진회로",
+                question: "가청 주파수(저주파) 대역의 깨끗한 정현파를 발생시키기 위해 저항(R)과 커패시터(C)의 브리지 회로를 사용하는 발진기는?",
+                options: [
+                    "하틀리 발진기",
+                    "콜피츠 발진기",
+                    "빈 브리지(Wien Bridge) 발진기",
+                    "클랩 발진기"
+                ],
+                answer: 2,
+                explanation: "빈 브리지 발진기는 RC 직·병렬 회로를 이용해 왜곡이 적은 오디오 대역(저주파) 정현파를 발진시킵니다."
+            },
+            {
+                id: 19,
+                category: "5단원 · 변·복조 회로",
+                question: "고주파 반송파의 진폭은 일정하게 유지하면서 신호파의 크기에 따라 반송파의 '주파수'를 변화시키는 변조 방식은?",
+                options: [
+                    "AM (진폭 변조)",
+                    "FM (주파수 변조)",
+                    "PAM (펄스 진폭 변조)",
+                    "ASK (진폭 편이 변조)"
+                ],
+                answer: 1,
+                explanation: "FM(Frequency Modulation)은 입력 신호의 세기에 비례해 반송파의 주파수를 변화시키는 방식으로 잡음에 매우 강합니다."
+            },
+            {
+                id: 20,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "외부 트리거 펄스 없이도 스스로 두 개의 준안정 상태를 번갈아 오가며 연속적인 구형파(클록 펄스)를 만들어 내는 회로는?",
+                options: [
+                    "단안정 멀티바이브레이터",
+                    "쌍안정 멀티바이브레이터(플립플롭)",
+                    "비안정 멀티바이브레이터(Astable Multivibrator)",
+                    "적분 회로"
+                ],
+                answer: 2,
+                explanation: "비안정 멀티바이브레이터는 안정 상태가 없으므로 전원만 인가하면 자려 발진하여 연속적인 구형파 클록 신호를 출력합니다."
+            },
+            // --- 1단원 · 반도체 소자 및 특수 다이오드 추가 (21~33) ---
+            {
+                id: 21,
+                category: "1단원 · 반도체 소자",
+                question: "진성 반도체인 규소(Si)에 3가 원소인 붕소(B), 알루미늄(Al), 인듐(In) 등을 첨가하여 만든 반도체는?",
+                options: [
+                    "N형 반도체 (다수 캐리어: 전자)",
+                    "P형 반도체 (다수 캐리어: 정공)",
+                    "진성 반도체 (캐리어 없음)",
+                    "초전도체"
+                ],
+                answer: 1,
+                explanation: "4가 원소(Si)에 3가 원소(억셉터 불순물)를 첨가하면 공유결합에 빈자리(정공)가 생겨 다수 캐리어가 정공인 P형 반도체가 됩니다."
+            },
+            {
+                id: 22,
+                category: "1단원 · 반도체 소자",
+                question: "실리콘(Si) PN 접합 다이오드의 상온에서의 순방향 장벽 전압(문턱 전압, Cut-in Voltage)은 약 얼마인가?",
+                options: [
+                    "약 0.1 V",
+                    "약 0.3 V",
+                    "약 0.7 V",
+                    "약 1.5 V"
+                ],
+                answer: 2,
+                explanation: "실리콘(Si) 다이오드의 장벽 전압은 약 0.7V이며, 게르마늄(Ge) 다이오드는 약 0.3V입니다."
+            },
+            {
+                id: 23,
+                category: "1단원 · 반도체 소자",
+                question: "게르마늄(Ge) PN 접합 다이오드의 상온에서의 순방향 장벽 전압(문턱 전압)은 약 얼마인가?",
+                options: [
+                    "약 0.3 V",
+                    "약 0.7 V",
+                    "약 1.2 V",
+                    "약 2.0 V"
+                ],
+                answer: 0,
+                explanation: "게르마늄(Ge)은 실리콘보다 에너지 갭이 작아 순방향 장벽 전압이 약 0.3V입니다."
+            },
+            {
+                id: 24,
+                category: "1단원 · 반도체 소자",
+                question: "반도체에서 온도가 상승할 때 일어나는 전기적 특성의 변화로 옳은 것은?",
+                options: [
+                    "자유 전자와 정공의 쌍이 감소하여 저항이 커진다.",
+                    "공유 결합이 끊어져 캐리어가 증가하므로 저항이 작아진다.",
+                    "온도 변화와 무관하게 저항이 항상 일정하다.",
+                    "도체와 동일하게 정(+)의 온도 계수를 갖는다."
+                ],
+                answer: 1,
+                explanation: "반도체는 온도가 오르면 열에너지로 공유결합이 끊어져 캐리어(전자-정공 쌍)가 늘어나므로 저항이 감소하는 부(-)의 온도 계수를 갖습니다."
+            },
+            {
+                id: 25,
+                category: "1단원 · 반도체 소자",
+                question: "PN 접합 다이오드에 역방향 바이어스를 인가했을 때 일어나는 현상으로 옳은 것은?",
+                options: [
+                    "공핍층의 폭이 좁아진다.",
+                    "다수 캐리어에 의해 큰 전류가 흐른다.",
+                    "공핍층의 폭이 넓어지고 소수 캐리어에 의한 미세한 누설 전류만 흐른다.",
+                    "장벽 전압이 0V가 된다."
+                ],
+                answer: 2,
+                explanation: "역방향 바이어스(P형에 -, N형에 +)를 걸면 다수 캐리어가 접합면에서 멀어져 공핍층이 넓어지고 극소량의 역방향 포화 전류만 흐릅니다."
+            },
+            {
+                id: 26,
+                category: "1단원 · 특수 다이오드",
+                question: "역방향 바이어스 전압의 크기에 따라 공핍층의 접합 용량(커패시턴스)이 변하는 특성을 이용해 동조 회로(FM 튜너 등)에 쓰이는 다이오드는?",
+                options: [
+                    "바랙터(가변 용량) 다이오드",
+                    "발광 다이오드(LED)",
+                    "제너 다이오드",
+                    "쇼트키 다이오드"
+                ],
+                answer: 0,
+                explanation: "바랙터(Varactor) 다이오드는 역방향 전압이 커질수록 공핍층 폭이 넓어져 접합 정전용량이 감소하는 특성을 이용해 전자 동조 회로에 쓰입니다."
+            },
+            {
+                id: 27,
+                category: "1단원 · 특수 다이오드",
+                question: "전류-전압 특성 곡선에서 전압이 증가할 때 오히려 전류가 감소하는 '부성 저항(Negative Resistance)' 영역을 가지며 초고주파 발진·스위칭에 쓰이는 소자는?",
+                options: [
+                    "포토 다이오드",
+                    "터널(에사키) 다이오드",
+                    "정류용 실리콘 다이오드",
+                    "제너 다이오드"
+                ],
+                answer: 1,
+                explanation: "터널 다이오드는 불순물을 고농도로 도핑해 터널 효과를 이용하며, 부성 저항 영역을 활용해 초고주파 발진기나 고속 스위칭 소자로 쓰입니다."
+            },
+            {
+                id: 28,
+                category: "1단원 · 특수 다이오드",
+                question: "금속과 N형 반도체를 접합하여 소수 캐리어 축적 효과가 없으므로 스위칭 속도가 매우 빠르고 순방향 전압 강하(약 0.2~0.3V)가 작은 다이오드는?",
+                options: [
+                    "쇼트키 배리어(Schottky) 다이오드",
+                    "바랙터 다이오드",
+                    "제너 다이오드",
+                    "포토 다이오드"
+                ],
+                answer: 0,
+                explanation: "쇼트키 다이오드는 다수 캐리어만 동작하므로 역회복 시간이 극히 짧아 고속 스위칭 전원(SMPS) 및 고주파 검파에 널리 쓰입니다."
+            },
+            {
+                id: 29,
+                category: "1단원 · 특수 다이오드",
+                question: "빛 에너지를 받으면 역방향 전류가 증가하는 광전 효과를 이용하여 광센서나 광통신 수신기에 사용되는 다이오드는?",
+                options: [
+                    "발광 다이오드(LED)",
+                    "포토 다이오드(Photo Diode)",
+                    "터널 다이오드",
+                    "바랙터 다이오드"
+                ],
+                answer: 1,
+                explanation: "포토 다이오드는 역방향 바이어스 상태에서 접합면에 빛이 닿으면 빛의 세기에 비례해 광전류가 증가합니다."
+            },
+            {
+                id: 30,
+                category: "1단원 · 특수 다이오드",
+                question: "순방향 바이어스를 인가했을 때 전자와 정공이 재결합하면서 에너지 차이에 해당하는 빛을 방출하는 소자는?",
+                options: [
+                    "포토 다이오드",
+                    "제너 다이오드",
+                    "발광 다이오드(LED)",
+                    "쇼트키 다이오드"
+                ],
+                answer: 2,
+                explanation: "LED(Light Emitting Diode)는 순방향 전류가 흐를 때 전자와 정공의 재결합 에너지가 빛(가시광선, 적외선 등)으로 방출됩니다."
+            },
+            {
+                id: 31,
+                category: "1단원 · 반도체 소자",
+                question: "반도체 내부에서 캐리어의 농도 차이에 의해 고농도에서 저농도로 캐리어가 이동하여 흐르는 전류는?",
+                options: [
+                    "표동 전류(Drift Current)",
+                    "확산 전류(Diffusion Current)",
+                    "누설 전류(Leakage Current)",
+                    "와전류(Eddy Current)"
+                ],
+                answer: 1,
+                explanation: "농도 차이에 의한 이동을 확산 전류라 하며, 외부 전계(전압)에 의한 이동을 표동(드리프트) 전류라고 합니다."
+            },
+            {
+                id: 32,
+                category: "1단원 · 반도체 소자",
+                question: "PN 접합 다이오드에서 P형과 N형이 만나는 경계면 부근에 자유 전자와 정공이 결합해 사라지고 고정된 이온만 남아 있는 영역은?",
+                options: [
+                    "공핍층(Depletion Layer)",
+                    "도전대(Conduction Band)",
+                    "가전자대(Valence Band)",
+                    "활성 영역(Active Region)"
+                ],
+                answer: 0,
+                explanation: "공핍층은 이동 가능한 캐리어가 고갈된 영역으로, 내부 전계(전위 장벽)를 형성합니다."
+            },
+            {
+                id: 33,
+                category: "1단원 · 특수 다이오드",
+                question: "다이오드에 역방향 전압을 계속 높일 때 전류가 급격히 증가하며 파괴될 수 있는 현상을 무엇이라 하는가?",
+                options: [
+                    "포화 현상",
+                    "항복(Breakdown) 현상",
+                    "확산 현상",
+                    "공진 현상"
+                ],
+                answer: 1,
+                explanation: "역방향 전압이 항복 전압을 넘으면 제너 항복 또는 애벌랜치(전자 사태) 항복이 발생해 역방향 전류가 급증합니다."
+            },
+            // --- 2단원 · 정류, 전원 및 파형 정형 회로 추가 (34~47) ---
+            {
+                id: 34,
+                category: "2단원 · 정류 및 전원회로",
+                question: "반파 정류 회로에서 입력 교류 전압의 최댓값이 Vm일 때, 부하에 나타나는 직류 평균 출력 전압(Vdc)은? (이상적인 다이오드 가정)",
+                options: [
+                    "Vm / π",
+                    "2Vm / π",
+                    "Vm / √2",
+                    "Vm / 2"
+                ],
+                answer: 0,
+                explanation: "반파 정류의 평균 직류 전압은 Vdc = Vm / π (약 0.318 Vm)입니다."
+            },
+            {
+                id: 35,
+                category: "2단원 · 정류 및 전원회로",
+                question: "전파 정류 회로에서 입력 교류 전압의 최댓값이 Vm일 때, 부하에 나타나는 직류 평균 출력 전압(Vdc)은? (이상적인 다이오드 가정)",
+                options: [
+                    "Vm / π",
+                    "2Vm / π",
+                    "√2 × Vm",
+                    "Vm / 2"
+                ],
+                answer: 1,
+                explanation: "전파 정류의 평균 직류 전압은 반파 정류의 2배인 Vdc = 2Vm / π (약 0.636 Vm)입니다."
+            },
+            {
+                id: 36,
+                category: "2단원 · 정류 및 전원회로",
+                question: "60Hz 상용 교류 전원을 브리지 전파 정류 회로에 인가했을 때, 정류된 출력 맥류의 기본 주파수(맥동 주파수)는?",
+                options: [
+                    "30 Hz",
+                    "60 Hz",
+                    "120 Hz",
+                    "240 Hz"
+                ],
+                answer: 2,
+                explanation: "전파 정류 회로는 입력 교류의 반주기마다 맥동이 생기므로 출력 맥동 주파수는 입력 주파수의 2배인 120Hz가 됩니다."
+            },
+            {
+                id: 37,
+                category: "2단원 · 정류 및 전원회로",
+                question: "브리지(Bridge) 전파 정류 회로에 필요한 다이오드의 개수는 몇 개인가?",
+                options: [
+                    "1개",
+                    "2개",
+                    "3개",
+                    "4개"
+                ],
+                answer: 3,
+                explanation: "브리지 전파 정류 회로는 변압기 중간 탭 없이 4개의 다이오드를 브리지 형태로 연결하여 전파 정류를 수행합니다."
+            },
+            {
+                id: 38,
+                category: "2단원 · 정류 및 전원회로",
+                question: "중간 탭(Center-Tap) 변압기를 사용하는 전파 정류 회로와 비교한 브리지 정류 회로의 장점으로 옳은 것은?",
+                options: [
+                    "다이오드 개수가 2개로 더 적다.",
+                    "변압기에 중간 탭이 필요 없고 다이오드의 최대 역전압(PIV)이 Vm으로 절반이다.",
+                    "순방향 전압 강하가 다이오드 1개분만 발생한다.",
+                    "출력 맥동 주파수가 절반으로 줄어든다."
+                ],
+                answer: 1,
+                explanation: "브리지 정류 회로는 중간 탭이 불필요하고 각 다이오드에 걸리는 PIV가 Vm(중간 탭 방식은 2Vm)으로 작아 고전압 정류에 유리합니다."
+            },
+            {
+                id: 39,
+                category: "2단원 · 정류 및 전원회로",
+                question: "정류 회로에서 출력 직류 성분에 대한 교류 리플(맥동) 성분의 비율을 나타내는 지표는?",
+                options: [
+                    "정류 효율",
+                    "맥동률(리플률, Ripple Factor)",
+                    "전압 변동률",
+                    "역률"
+                ],
+                answer: 1,
+                explanation: "맥동률(r) = (출력의 교류 실효값 / 출력의 직류 평균값) × 100(%)이며, 값이 작을수록 깨끗한 직류에 가깝습니다."
+            },
+            {
+                id: 40,
+                category: "2단원 · 정류 및 전원회로",
+                question: "커패시터(C) 입력형 평활 회로에서 부하 저항(RL)과 커패시터 용량(C)의 곱인 시정수(τ = RL × C)가 클수록 나타나는 현상은?",
+                options: [
+                    "방전이 빠르게 일어나 맥동률이 커진다.",
+                    "방전이 느리게 일어나 맥동률(리플)이 작아지고 직류에 가까워진다.",
+                    "출력 직류 전압이 0V로 떨어진다.",
+                    "입력 교류 주파수가 2배로 증가한다."
+                ],
+                answer: 1,
+                explanation: "시정수(RL×C)가 클수록 커패시터가 서서히 방전되므로 리플 전압이 줄어들고 직류 전압이 높고 평탄하게 유지됩니다."
+            },
+            {
+                id: 41,
+                category: "2단원 · 정류 및 전원회로",
+                question: "직류 전원 장치의 무부하 시 출력 전압이 10.5V이고 정격 부하 시 출력 전압이 10.0V일 때, 전압 변동률은 몇 %인가?",
+                options: [
+                    "0.5%",
+                    "5%",
+                    "10%",
+                    "15%"
+                ],
+                answer: 1,
+                explanation: "전압 변동률 = ((무부하 전압 - 정격 부하 전압) / 정격 부하 전압) × 100 = ((10.5 - 10.0) / 10.0) × 100 = 5%입니다."
+            },
+            {
+                id: 42,
+                category: "2단원 · 정류 및 전원회로",
+                question: "입력 교류 전압의 최댓값(Vm)의 약 2배에 해당하는 직류 출력 전압을 얻을 수 있는 정류 회로는?",
+                options: [
+                    "반파 정류 회로",
+                    "배전압 정류 회로",
+                    "클리퍼 회로",
+                    "평활 회로"
+                ],
+                answer: 1,
+                explanation: "배전압 정류 회로는 2개의 다이오드와 2개의 커패시터를 이용해 교류 최댓값의 약 2배(2Vm)의 직류 전압을 얻습니다."
+            },
+            {
+                id: 43,
+                category: "2단원 · 정류 및 전원회로",
+                question: "3단자 정전압 IC인 '7805'의 출력 전압으로 옳은 것은?",
+                options: [
+                    "-5 V",
+                    "+5 V",
+                    "+12 V",
+                    "-12 V"
+                ],
+                answer: 1,
+                explanation: "78XX 시리즈는 양(+)의 정전압 레귤레이터이며 뒤 두 자리(05)가 출력 전압을 의미하므로 7805는 +5V 정전압 IC입니다. (79XX는 음의 정전압)"
+            },
+            {
+                id: 44,
+                category: "2단원 · 정류 및 전원회로",
+                question: "스위칭 모드 전원 공급 장치(SMPS)의 특징으로 선형(리니어) 정전압 전원과 비교하여 옳은 것은?",
+                options: [
+                    "효율이 매우 낮고 발열이 극심하다.",
+                    "변압기가 크고 무거워 소형화가 어렵다.",
+                    "고주파 스위칭을 이용해 효율이 높고 소형·경량화가 가능하다.",
+                    "스위칭 잡음(EMI)이 전혀 발생하지 않는다."
+                ],
+                answer: 2,
+                explanation: "SMPS는 트랜지스터의 고속 스위칭과 고주파 변압기를 사용해 효율이 80~90% 이상으로 높고 가볍지만 스위칭 잡음 대책이 필요합니다."
+            },
+            {
+                id: 45,
+                category: "2단원 · 파형 정형 회로",
+                question: "입력 신호 파형 중 일정한 기준 전압 이상이나 이하의 부분을 잘라내어 출력 진폭을 제한하는 회로는?",
+                options: [
+                    "클리퍼(Clipper / Limiter) 회로",
+                    "클램퍼(Clamper) 회로",
+                    "적분 회로",
+                    "배전압 회로"
+                ],
+                answer: 0,
+                explanation: "클리퍼(리미터) 회로는 다이오드의 스위칭 특성을 이용해 입력 파형의 윗부분 또는 아랫부분을 잘라내는 파형 정형 회로입니다."
+            },
+            {
+                id: 46,
+                category: "2단원 · 파형 정형 회로",
+                question: "직렬 RC 회로에서 커패시터(C)를 앞에 두고 저항(R) 양단에서 출력을 꺼내며, 시정수(RC)를 입력 펄스 폭보다 매우 작게 설정하면 어떤 회로가 되는가?",
+                options: [
+                    "적분 회로",
+                    "미분 회로",
+                    "클램퍼 회로",
+                    "발진 회로"
+                ],
+                answer: 1,
+                explanation: "C-R 직렬 구조에서 저항 양단 출력을 얻고 시정수 τ = RC가 펄스 폭보다 매우 작으면 구형파의 에지에서 뾰족한 펄스를 만드는 미분 회로가 됩니다."
+            },
+            {
+                id: 47,
+                category: "2단원 · 파형 정형 회로",
+                question: "직렬 RC 회로에서 저항(R)을 앞에 두고 커패시터(C) 양단에서 출력을 꺼내며, 시정수(RC)를 입력 펄스 폭보다 매우 크게 설정하면 어떤 회로가 되는가?",
+                options: [
+                    "미분 회로",
+                    "적분 회로",
+                    "클리퍼 회로",
+                    "전파 정류 회로"
+                ],
+                answer: 1,
+                explanation: "R-C 직렬 구조에서 커패시터 양단 출력을 얻고 시정수 τ = RC가 매우 크면 입력 구형파를 삼각파 형태로 변환하는 적분 회로가 됩니다."
+            },
+            // --- 3단원 · 트랜지스터(BJT/FET) 및 증폭기 추가 (48~65) ---
+            {
+                id: 48,
+                category: "3단원 · 트랜지스터 기초",
+                question: "바이폴라 접합 트랜지스터(BJT)의 세 단자(이미터 IE, 베이스 IB, 컬렉터 IC) 전류 사이의 관계식으로 옳은 것은?",
+                options: [
+                    "IC = IE + IB",
+                    "IE = IB + IC",
+                    "IB = IE + IC",
+                    "IE = IB × IC"
+                ],
+                answer: 1,
+                explanation: "키르히호프의 전류 법칙(KCL)에 의해 이미터 전류는 베이스 전류와 컬렉터 전류의 합(IE = IB + IC)과 같습니다."
+            },
+            {
+                id: 49,
+                category: "3단원 · 트랜지스터 기초",
+                question: "공통 이미터(CE) 회로에서 베이스 전류 IB = 20 μA, 직류 전류 증폭률 β(hFE) = 100 일 때 컬렉터 전류 IC는?",
+                options: [
+                    "0.2 mA",
+                    "2 mA",
+                    "20 mA",
+                    "200 mA"
+                ],
+                answer: 1,
+                explanation: "IC = β × IB = 100 × 20μA = 2000μA = 2mA 입니다."
+            },
+            {
+                id: 50,
+                category: "3단원 · 트랜지스터 기초",
+                question: "공통 베이스 전류 증폭률 α와 공통 이미터 전류 증폭률 β 사이의 관계식으로 옳은 것은?",
+                options: [
+                    "β = α / (1 + α)",
+                    "β = α / (1 - α)",
+                    "β = (1 - α) / α",
+                    "β = 1 / α"
+                ],
+                answer: 1,
+                explanation: "α = IC / IE, β = IC / IB 이므로 β = α / (1 - α) 관계가 성립합니다. (α가 0.99이면 β는 99)"
+            },
+            {
+                id: 51,
+                category: "3단원 · 트랜지스터 기초",
+                question: "트랜지스터를 디지털 논리 회로 등의 '스위치(ON/OFF)'로 사용할 때 교대로 동작시키는 두 영역은?",
+                options: [
+                    "활성 영역과 항복 영역",
+                    "차단 영역(OFF)과 포화 영역(ON)",
+                    "활성 영역과 포화 영역",
+                    "차단 영역과 활성 영역"
+                ],
+                answer: 1,
+                explanation: "트랜지스터 스위칭 동작은 전류가 흐르지 않는 차단 영역(OFF)과 최대 전류가 흐르는 포화 영역(ON)을 오가며 동작합니다."
+            },
+            {
+                id: 52,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "트랜지스터의 3가지 기본 증폭 회로 중 입력 임피던스가 가장 작고 출력 임피던스가 가장 크며, 고주파 증폭 특성이 우수한 회로는?",
+                options: [
+                    "공통 베이스(CB) 증폭 회로",
+                    "공통 이미터(CE) 증폭 회로",
+                    "공통 컬렉터(CC) 증폭 회로",
+                    "달링턴 증폭 회로"
+                ],
+                answer: 0,
+                explanation: "공통 베이스(CB) 회로는 전류 이득이 1보다 약간 작지만 전압 이득이 크고 고주파 특성이 매우 우수합니다."
+            },
+            {
+                id: 53,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "공통 이미터(CE) 증폭기에서 이미터 저항(RE)과 병렬로 연결하는 '이미터 바이패스 커패시터(CE)'의 역할은?",
+                options: [
+                    "직류 바이어스 전류를 차단한다.",
+                    "교류 신호를 접지로 통과시켜 교류 전압 이득의 감소를 방지한다.",
+                    "전원 전압을 2배로 승압한다.",
+                    "출력 신호의 위상을 90° 이동시킨다."
+                ],
+                answer: 1,
+                explanation: "RE는 직류 동작점 안정화에 필요하지만 교류 이득을 낮추므로, 바이패스 커패시터를 병렬 연결해 교류 신호만 접지로 우회시켜 높은 이득을 유지합니다."
+            },
+            {
+                id: 54,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "다단 증폭기에서 앞 단의 출력과 다음 단의 입력 사이에 연결하여 직류(DC) 바이어스 성분은 차단하고 교류(AC) 신호만 전달하는 소자는?",
+                options: [
+                    "결합 커패시터(Coupling Capacitor)",
+                    "제너 다이오드",
+                    "이미터 저항",
+                    "초크 코일"
+                ],
+                answer: 0,
+                explanation: "결합 커패시터는 각 증폭 단의 직류 동작점이 서로 영향을 주지 않도록 직류를 차단하고 교류 신호만 통과시킵니다."
+            },
+            {
+                id: 55,
+                category: "3단원 · 바이어스 회로",
+                question: "트랜지스터에서 온도 상승 → 누설 전류 증가 → 컬렉터 전류 증가 → 발열 증가로 이어져 소자가 파괴되는 악순환 현상은?",
+                options: [
+                    "밀러 효과(Miller Effect)",
+                    "열폭주(Thermal Runaway)",
+                    "터널 효과(Tunnel Effect)",
+                    "표피 효과(Skin Effect)"
+                ],
+                answer: 1,
+                explanation: "열폭주는 온도와 컬렉터 전류가 서로를 증폭시켜 트랜지스터가 과열 파손되는 현상으로, 안정된 바이어스 회로와 방열판으로 방지합니다."
+            },
+            {
+                id: 56,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "2개의 트랜지스터를 직결하여 전체 전류 증폭률을 약 β1 × β2 로 극대화하고 매우 높은 입력 임피던스를 얻는 접속 방식은?",
+                options: [
+                    "캐스코드(Cascode) 접속",
+                    "달링턴(Darlington) 접속",
+                    "푸시풀(Push-Pull) 접속",
+                    "브리지 접속"
+                ],
+                answer: 1,
+                explanation: "달링턴 접속은 두 트랜지스터의 컬렉터를 묶고 첫째 이미터를 둘째 베이스에 연결해 매우 큰 전류 이득을 얻습니다."
+            },
+            {
+                id: 57,
+                category: "3단원 · 전력 증폭기",
+                question: "전력 증폭기의 동작급 중 입력 신호의 전 주기(360°) 동안 컬렉터 전류가 흐르므로 왜곡은 가장 적지만, 최대 이론 효율이 25%(변압기 결합 시 50%)로 가장 낮은 급은?",
+                options: [
+                    "A급 증폭기",
+                    "B급 증폭기",
+                    "AB급 증폭기",
+                    "C급 증폭기"
+                ],
+                answer: 0,
+                explanation: "A급 증폭기는 항상 활성 영역에서 동작하여 충실도(선형성)가 가장 뛰어나지만 대기 전력 소모가 커서 효율이 가장 낮습니다."
+            },
+            {
+                id: 58,
+                category: "3단원 · 전력 증폭기",
+                question: "B급 푸시풀(Push-Pull) 전력 증폭기에서 입력 신호가 0V 부근을 지날 때 트랜지스터의 문턱 전압(약 0.7V) 때문에 발생하는 파형 왜곡은?",
+                options: [
+                    "주파수 왜곡",
+                    "크로스오버(Crossover) 왜곡",
+                    "위상 왜곡",
+                    "열잡음 왜곡"
+                ],
+                answer: 1,
+                explanation: "B급 증폭기는 베이스-이미터 전압이 0.7V 이하일 때 두 트랜지스터가 모두 꺼져 0V 부근에서 파형이 끊기는 크로스오버 왜곡이 생기며, AB급 바이어스로 해결합니다."
+            },
+            {
+                id: 59,
+                category: "3단원 · 전력 증폭기",
+                question: "입력 신호의 반주기(180°) 미만 동안만 전류가 흐르며 효율이 80~90% 이상으로 매우 높아 고주파(RF) 송신기의 동조 전력 증폭기에 쓰이는 급은?",
+                options: [
+                    "A급 증폭기",
+                    "B급 증폭기",
+                    "AB급 증폭기",
+                    "C급 증폭기"
+                ],
+                answer: 3,
+                explanation: "C급 증폭기는 왜곡이 크지만 LC 공진 회로를 부하로 사용하여 고주파 반송파를 고효율로 증폭하는 무선 송신기에 쓰입니다."
+            },
+            {
+                id: 60,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "증폭기의 주파수 응답에서 이득이 최대 이득의 1/√2 (약 70.7%, -3dB)이 되는 하한 차단 주파수(fL)와 상한 차단 주파수(fH) 사이의 폭을 무엇이라 하는가?",
+                options: [
+                    "공진 주파수",
+                    "대역폭(Bandwidth, BW)",
+                    "슬루율(Slew Rate)",
+                    "이득 여유"
+                ],
+                answer: 1,
+                explanation: "대역폭 BW = fH - fL 이며, 전력이 최대 전력의 절반(반전력점, -3dB)이 되는 두 차단 주파수 사이의 구간입니다."
+            },
+            {
+                id: 61,
+                category: "3단원 · 트랜지스터 증폭기",
+                question: "전압 이득이 100배인 증폭기의 전압 이득을 데시벨(dB)로 환산하면 얼마인가?",
+                options: [
+                    "10 dB",
+                    "20 dB",
+                    "40 dB",
+                    "100 dB"
+                ],
+                answer: 2,
+                explanation: "전압 이득(dB) = 20 × log10(Av) = 20 × log10(100) = 20 × 2 = 40 dB 입니다. (전력 이득은 10 log10)"
+            },
+            {
+                id: 62,
+                category: "3단원 · 전계효과 트랜지스터(FET)",
+                question: "전계효과 트랜지스터(FET)의 세 단자 명칭으로 옳은 것은?",
+                options: [
+                    "이미터(E), 베이스(B), 컬렉터(C)",
+                    "소스(S), 게이트(G), 드레인(D)",
+                    "애노드(A), 캐소드(K), 게이트(G)",
+                    "입력(IN), 출력(OUT), 접지(GND)"
+                ],
+                answer: 1,
+                explanation: "FET의 세 단자는 소스(Source), 게이트(Gate), 드레인(Drain)으로 각각 BJT의 이미터, 베이스, 컬렉터에 대응합니다."
+            },
+            {
+                id: 63,
+                category: "3단원 · 전계효과 트랜지스터(FET)",
+                question: "접합형 FET(JFET)에서 게이트-소스 간 역방향 전압을 증가시켜 드레인 전류가 거의 0이 되는 전압을 무엇이라 하는가?",
+                options: [
+                    "항복 전압",
+                    "핀치오프 전압(Pinch-off Voltage, Vp)",
+                    "오프셋 전압",
+                    "리플 전압"
+                ],
+                answer: 1,
+                explanation: "공핍층이 채널을 완전히 막아 드레인 전류를 차단하는 게이트-소스 전압을 핀치오프 전압(차단 전압, VGS(off))이라고 합니다."
+            },
+            {
+                id: 64,
+                category: "3단원 · 전계효과 트랜지스터(FET)",
+                question: "게이트와 채널 사이에 얇은 이산화규소(SiO2) 절연막이 있어 입력 임피던스가 매우 크며, 현대 디지털 IC(CMOS)의 핵심 소자로 쓰이는 FET는?",
+                options: [
+                    "JFET",
+                    "MOSFET (금속 산화막 반도체 FET)",
+                    "UJT",
+                    "SCR"
+                ],
+                answer: 1,
+                explanation: "MOSFET은 절연된 게이트 구조 덕분에 입력 임피던스가 극도로 높고 집적도가 뛰어나 CPU, 메모리 등 디지털 IC의 기본 소자입니다."
+            },
+            {
+                id: 65,
+                category: "3단원 · 전계효과 트랜지스터(FET)",
+                question: "증가형(Enhancement) N채널 MOSFET이 도통(ON)하여 드레인 전류가 흐르기 시작하는 최소 게이트-소스 전압은?",
+                options: [
+                    "문턱 전압(Threshold Voltage, Vth)",
+                    "제너 전압",
+                    "역방향 포화 전압",
+                    "공통 모드 전압"
+                ],
+                answer: 0,
+                explanation: "증가형 MOSFET은 평소 채널이 없으므로 VGS가 문턱 전압(Vth) 이상 인가되어야 채널이 형성되어 전류가 흐릅니다."
+            },
+            // --- 4단원 · 연산증폭기(OP-Amp) 및 응용 추가 (66~78) ---
+            {
+                id: 66,
+                category: "4단원 · 연산증폭기(OP-Amp)",
+                question: "OP-Amp 회로 해석 시 부궤환이 걸려 있을 때 반전(-) 단자와 비반전(+) 단자의 전위가 거의 같아지는 현상을 무엇이라 하는가?",
+                options: [
+                    "가상 단락(Virtual Short)",
+                    "열폭주(Thermal Runaway)",
+                    "공핍 현상",
+                    "포화 현상"
+                ],
+                answer: 0,
+                explanation: "개방 루프 이득이 무한대에 가까우므로 부궤환 시 두 입력 단자 간 전압차(V+ - V-)가 0V에 수렴하는 '가상 단락'이 성립합니다."
+            },
+            {
+                id: 67,
+                category: "4단원 · 연산증폭기(OP-Amp)",
+                question: "연산증폭기(OP-Amp)에서 동상 신호(잡음)를 억제하고 차동 신호만 증폭하는 능력을 나타내는 지표는?",
+                options: [
+                    "슬루율(Slew Rate)",
+                    "동상 신호 제거비(CMRR)",
+                    "맥동률(Ripple Factor)",
+                    "전압 변동률"
+                ],
+                answer: 1,
+                explanation: "CMRR = |차동 이득(Ad) / 동상 이득(Ac)| 이며, 값이 클수록 두 입력에 동시에 들어오는 잡음 제거 능력이 뛰어납니다."
+            },
+            {
+                id: 68,
+                category: "4단원 · 연산증폭기(OP-Amp)",
+                question: "연산증폭기(OP-Amp) 출력 전압이 단위 시간당 변할 수 있는 최대 변화율(단위: V/μs)을 무엇이라 하는가?",
+                options: [
+                    "이득 대역폭 곱(GBW)",
+                    "슬루율(Slew Rate)",
+                    "입력 오프셋 전압",
+                    "CMRR"
+                ],
+                answer: 1,
+                explanation: "슬루율(SR = ΔVo / Δt max)이 클수록 고주파·급변하는 펄스 신호를 왜곡 없이 빠르게 추종해 출력할 수 있습니다."
+            },
+            {
+                id: 69,
+                category: "4단원 · 연산증폭기(OP-Amp)",
+                question: "연산증폭기(OP-Amp)의 두 입력 단자를 접지(0V)했을 때 출력 전압이 0V가 되지 않는 오차를 보정하기 위해 입력에 가해주어야 하는 미세 전압은?",
+                options: [
+                    "입력 오프셋 전압(Input Offset Voltage)",
+                    "문턱 전압",
+                    "핀치오프 전압",
+                    "제너 전압"
+                ],
+                answer: 0,
+                explanation: "내부 차동 증폭기 트랜지스터의 미세한 불균형 때문에 발생하는 출력 오차를 0으로 만들기 위한 보정 전압을 입력 오프셋 전압이라 합니다."
+            },
+            {
+                id: 70,
+                category: "4단원 · 연산증폭기 응용",
+                question: "반전 증폭기에서 입력 저항 R1 = 20 kΩ, 귀환 저항 Rf = 20 kΩ 일 때 출력 전압 Vo와 입력 전압 Vi의 관계는?",
+                options: [
+                    "Vo = Vi",
+                    "Vo = -Vi",
+                    "Vo = 2Vi",
+                    "Vo = -2Vi"
+                ],
+                answer: 1,
+                explanation: "Av = -Rf / R1 = -20kΩ / 20kΩ = -1 이므로 크기는 같고 위상만 180° 반전된 Vo = -Vi가 됩니다."
+            },
+            {
+                id: 71,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 반전 증폭기의 귀환 소자 자리에 저항 대신 커패시터(C)를 연결하면 어떤 회로가 되는가?",
+                options: [
+                    "미분기(Differentiator)",
+                    "적분기(Integrator)",
+                    "가산기(Adder)",
+                    "비교기(Comparator)"
+                ],
+                answer: 1,
+                explanation: "입력에 저항(R), 귀환 경로에 커패시터(C)를 배치하면 출력이 입력 전압의 시간 적분에 비례하는 OP-Amp 적분기가 됩니다."
+            },
+            {
+                id: 72,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 반전 증폭기의 입력 소자 자리에 저항 대신 커패시터(C)를, 귀환 경로에 저항(R)을 연결하면 어떤 회로가 되는가?",
+                options: [
+                    "미분기(Differentiator)",
+                    "적분기(Integrator)",
+                    "전압 팔로워",
+                    "차동 증폭기"
+                ],
+                answer: 0,
+                explanation: "입력에 커패시터(C), 귀환에 저항(R)을 연결하면 커패시터 전류 i = C(dVi/dt)가 귀환 저항으로 흘러 출력이 입력의 미분값에 비례하는 미분기가 됩니다."
+            },
+            {
+                id: 73,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp의 반전(-) 입력 단자에 여러 개의 입력 저항을 병렬로 연결하여 각 입력 신호들을 더해서 출력하는 회로는?",
+                options: [
+                    "가산 증폭기(Summing Amplifier)",
+                    "차동 증폭기",
+                    "전압 팔로워",
+                    "대수 증폭기"
+                ],
+                answer: 0,
+                explanation: "가산 증폭기(가산기)는 오디오 믹서나 디지털-아날로그 변환기(DAC) 등에 널리 사용됩니다."
+            },
+            {
+                id: 74,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp에 귀환 저항을 연결하지 않고(개방 루프 상태) 두 입력 전압의 크기를 비교해 출력을 +Vsat 또는 -Vsat로 포화시키는 회로는?",
+                options: [
+                    "전압 팔로워",
+                    "비교기(Comparator)",
+                    "비반전 증폭기",
+                    "적분기"
+                ],
+                answer: 1,
+                explanation: "비교기는 V+ > V- 이면 양의 포화 전압(+Vsat), V+ < V- 이면 음의 포화 전압(-Vsat)을 출력하여 아날로그 신호를 디지털 레벨로 판별합니다."
+            },
+            {
+                id: 75,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp 비교기에 정궤환(Positive Feedback)을 걸어 상한·하한 두 개의 문턱 전압(히스테리시스 특성)을 갖게 함으로써 잡음에 의한 오동작을 방지하는 회로는?",
+                options: [
+                    "슈미트 트리거(Schmitt Trigger) 회로",
+                    "전압 팔로워 회로",
+                    "반전 가산기 회로",
+                    "미분 회로"
+                ],
+                answer: 0,
+                explanation: "슈미트 트리거는 히스테리시스(이력) 특성 덕분에 입력 신호에 미세한 잡음이 섞여 있어도 깨끗한 구형파로 파형을 정형합니다."
+            },
+            {
+                id: 76,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp의 두 입력 단자(V1, V2) 사이의 전압 차(V2 - V1)만을 증폭하고 공통 잡음은 제거하는 회로는?",
+                options: [
+                    "가산기",
+                    "차동 증폭기(감산기)",
+                    "전압 팔로워",
+                    "발진기"
+                ],
+                answer: 1,
+                explanation: "차동 증폭기는 센서 브리지 출력이나 미세 생체 신호처럼 잡음이 많은 환경에서 두 단자의 순수 전압 차만 증폭할 때 사용합니다."
+            },
+            {
+                id: 77,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp와 RC 소자를 결합하여 특정 차단 주파수보다 낮은 주파수 신호만 통과시키고 높은 주파수는 감쇠시키는 회로는?",
+                options: [
+                    "능동 저역 통과 필터(Active LPF)",
+                    "능동 고역 통과 필터(Active HPF)",
+                    "대역 저지 필터(BSF)",
+                    "전역 통과 필터"
+                ],
+                answer: 0,
+                explanation: "저역 통과 필터(LPF)는 저주파 성분만 통과시키고 고주파 잡음을 제거합니다."
+            },
+            {
+                id: 78,
+                category: "4단원 · 연산증폭기 응용",
+                question: "OP-Amp의 내부 기본 구성 순서(입력단 → 중간단 → 출력단)로 옳은 것은?",
+                options: [
+                    "전력 증폭단 → 차동 증폭단 → 전압 증폭단",
+                    "차동 증폭단 → 고이득 전압 증폭단 → 출력(푸시풀) 버퍼단",
+                    "발진단 → 정류단 → 평활단",
+                    "출력단 → 비교단 → 차동 증폭단"
+                ],
+                answer: 1,
+                explanation: "OP-Amp는 높은 입력 임피던스와 CMRR을 위한 차동 증폭단, 높은 이득을 위한 전압 증폭단, 낮은 출력 임피던스를 위한 푸시풀 출력단으로 구성됩니다."
+            },
+            // --- 5단원 · 궤환, 발진 및 변·복조 회로 추가 (79~90) ---
+            {
+                id: 79,
+                category: "5단원 · 궤환 회로",
+                question: "개방 루프 이득이 A = 100 이고 귀환율이 β = 0.09 인 부궤환 증폭기의 폐루프 전압 이득(Af)은?",
+                options: [
+                    "10",
+                    "50",
+                    "90",
+                    "100"
+                ],
+                answer: 0,
+                explanation: "부궤환 폐루프 이득 공식 Af = A / (1 + Aβ) = 100 / (1 + 100 × 0.09) = 100 / 10 = 10 입니다."
+            },
+            {
+                id: 80,
+                category: "5단원 · 궤환 회로",
+                question: "부궤환(Negative Feedback) 증폭기의 장점에 해당하지 않는 것은?",
+                options: [
+                    "이득 안정도 향상",
+                    "비선형 왜곡 및 내부 잡음 감소",
+                    "주파수 대역폭 확장",
+                    "전압 이득의 대폭 증가"
+                ],
+                answer: 3,
+                explanation: "부궤환을 적용하면 전압 이득은 1/(1+Aβ)배로 감소하는 대신 안정도, 대역폭, 왜곡 특성이 크게 향상됩니다."
+            },
+            {
+                id: 81,
+                category: "5단원 · 발진회로",
+                question: "LC 발진 회로 중 공진 회로에 2개의 커패시터(C1, C2)와 1개의 인덕터(L)를 사용하여 커패시터 분압으로 귀환시키는 발진기는?",
+                options: [
+                    "하틀리(Hartley) 발진기",
+                    "콜피츠(Colpitts) 발진기",
+                    "빈 브리지 발진기",
+                    "이상형(RC) 발진기"
+                ],
+                answer: 1,
+                explanation: "콜피츠(Colpitts) 발진기는 2개의 커패시터(C)와 1개의 코일(L)을 사용하며, 하틀리(Hartley) 발진기는 2개의 코일(또는 중간 탭 코일)과 1개의 커패시터를 사용합니다."
+            },
+            {
+                id: 82,
+                category: "5단원 · 발진회로",
+                question: "LC 발진 회로 중 중간 탭이 있는 인덕터(L1, L2)와 1개의 커패시터(C)를 사용하여 고주파 정현파를 발생시키는 발진기는?",
+                options: [
+                    "하틀리(Hartley) 발진기",
+                    "콜피츠(Colpitts) 발진기",
+                    "빈 브리지 발진기",
+                    "RC 이상형 발진기"
+                ],
+                answer: 0,
+                explanation: "하틀리 발진기는 2개의 인덕터(L1, L2)와 1개의 커패시터(C)로 구성된 LC 공진 회로를 사용합니다."
+            },
+            {
+                id: 83,
+                category: "5단원 · 발진회로",
+                question: "3단의 RC 회로를 연결하여 각 단에서 60°씩 총 180°의 위상 천이를 만들고, 반전 증폭기(180°)와 결합해 총 360° 정궤환으로 발진하는 회로는?",
+                options: [
+                    "RC 이상형(Phase-Shift) 발진기",
+                    "콜피츠 발진기",
+                    "하틀리 발진기",
+                    "클랩 발진기"
+                ],
+                answer: 0,
+                explanation: "RC 이상형 발진기는 3단 RC 회로로 180° 위상을 이동시키고 반전 증폭기(180°)와 합쳐 발진 조건을 만족시킵니다."
+            },
+            {
+                id: 84,
+                category: "5단원 · 발진회로",
+                question: "빈 브리지(Wien Bridge) 발진기에서 발진이 지속되기 위해 비반전 증폭기가 가져야 하는 최소 전압 이득은?",
+                options: [
+                    "1",
+                    "3",
+                    "10",
+                    "29"
+                ],
+                answer: 1,
+                explanation: "빈 브리지 RC 귀환 회로의 공진 주파수 감쇠율이 1/3(β = 1/3)이므로, 루프 이득 |Aβ| = 1을 만족하려면 증폭기 이득이 3 이상이어야 합니다. (RC 이상형 발진기는 29)"
+            },
+            {
+                id: 85,
+                category: "5단원 · 변·복조 회로",
+                question: "음성·데이터 같은 저주파 신호를 원거리로 전송하기 위해 고주파 반송파의 진폭, 주파수, 위상 등에 실어 보내는 과정을 무엇이라 하는가?",
+                options: [
+                    "정류(Rectification)",
+                    "변조(Modulation)",
+                    "평활(Filtering)",
+                    "증폭(Amplification)"
+                ],
+                answer: 1,
+                explanation: "송신 측에서 신호파를 고주파 반송파에 싣는 것을 변조(Modulation), 수신 측에서 원래 신호를 꺼내는 것을 복조(Demodulation)라고 합니다."
+            },
+            {
+                id: 86,
+                category: "5단원 · 변·복조 회로",
+                question: "신호파의 크기 변화에 따라 고주파 반송파의 '진폭'을 변화시키는 변조 방식은?",
+                options: [
+                    "AM (진폭 변조)",
+                    "FM (주파수 변조)",
+                    "PM (위상 변조)",
+                    "PCM (펄스 부호 변조)"
+                ],
+                answer: 0,
+                explanation: "AM(Amplitude Modulation)은 신호파의 진폭에 비례하여 반송파의 진폭을 변화시키는 방식입니다."
+            },
+            {
+                id: 87,
+                category: "5단원 · 변·복조 회로",
+                question: "AM(진폭 변조)과 비교한 FM(주파수 변조)의 장점으로 옳은 것은?",
+                options: [
+                    "점유 주파수 대역폭이 AM보다 훨씬 좁다.",
+                    "회로 구성이 매우 단순하다.",
+                    "진폭에 실리는 외부 잡음의 영향을 적게 받아 음질이 뛰어나다.",
+                    "중파(MW) 대역에서 전리층 반사로 장거리 전송에 주로 쓰인다."
+                ],
+                answer: 2,
+                explanation: "FM은 신호를 주파수 변화에 싣기 때문에 진폭 제한기(리미터)로 진폭 잡음을 제거할 수 있어 AM보다 잡음에 매우 강하고 음질이 우수합니다."
+            },
+            {
+                id: 88,
+                category: "5단원 · 변·복조 회로",
+                question: "AM 변조파에서 원래의 음성(신호파)을 뽑아내기 위해 다이오드와 RC 저역 통과 필터로 구성하는 가장 대표적인 복조 회로는?",
+                options: [
+                    "포락선 검파기(Envelope Detector)",
+                    "위상 동기 루프(PLL)",
+                    "주파수 판별기",
+                    "슈미트 트리거"
+                ],
+                answer: 0,
+                explanation: "AM 신호는 진폭의 윤곽(포락선)에 원래 신호가 들어 있으므로 다이오드 정류와 RC 필터로 구성된 포락선 검파기로 간단히 복조할 수 있습니다."
+            },
+            {
+                id: 89,
+                category: "5단원 · 변·복조 회로",
+                question: "아날로그 신호를 디지털 신호로 변환하는 펄스 부호 변조(PCM)의 3단계 과정 순서로 옳은 것은?",
+                options: [
+                    "부호화 → 양자화 → 표본화",
+                    "표본화(Sampling) → 양자화(Quantization) → 부호화(Coding)",
+                    "양자화 → 표본화 → 부호화",
+                    "복조 → 증폭 → 변조"
+                ],
+                answer: 1,
+                explanation: "PCM은 연속 신호를 일정 시간 간격으로 뽑는 표본화, 이산 값으로 근사하는 양자화, 2진수로 바꾸는 부호화 순서로 진행됩니다."
+            },
+            {
+                id: 90,
+                category: "5단원 · 변·복조 회로",
+                question: "입력 신호의 위상과 내부 전압 제어 발진기(VCO)의 위상을 비교해 자동으로 동기화시키는 회로로, 주파수 합성기나 FM 복조기에 쓰이는 회로는?",
+                options: [
+                    "PLL (위상 동기 루프)",
+                    "SMPS",
+                    "OP-Amp",
+                    "DAC"
+                ],
+                answer: 0,
+                explanation: "PLL(Phase-Locked Loop)은 위상 비교기, 저역 통과 필터, VCO로 구성되어 정밀한 주파수 생성 및 복조에 핵심적으로 쓰입니다."
+            },
+            // --- 6단원 · 펄스 및 디지털 논리회로 추가 (91~100) ---
+            {
+                id: 91,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "외부에서 트리거 펄스가 1회 입력될 때마다 일정한 폭의 출력 펄스를 1회만 발생시키고 다시 원래의 안정 상태로 되돌아가는 회로는?",
+                options: [
+                    "비안정 멀티바이브레이터",
+                    "단안정 멀티바이브레이터(원샷 타이머)",
+                    "쌍안정 멀티바이브레이터",
+                    "빈 브리지 발진기"
+                ],
+                answer: 1,
+                explanation: "단안정(Monostable) 멀티바이브레이터는 하나의 안정 상태를 가지며 트리거 시 시정수에 의해 정해진 시간 동안만 펄스를 출력해 타이머·지연 회로에 쓰입니다."
+            },
+            {
+                id: 92,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "두 개의 안정 상태를 가지고 있어 외부 트리거 신호가 들어올 때까지 현재의 0 또는 1 상태를 계속 기억할 수 있는 1비트 기억 소자는?",
+                options: [
+                    "비안정 멀티바이브레이터",
+                    "쌍안정 멀티바이브레이터(플립플롭)",
+                    "미분 회로",
+                    "클리퍼 회로"
+                ],
+                answer: 1,
+                explanation: "쌍안정(Bistable) 멀티바이브레이터는 2개의 안정 상태를 유지할 수 있어 디지털 회로의 기본 기억 소자인 플립플롭(Flip-Flop)으로 사용됩니다."
+            },
+            {
+                id: 93,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "단안정(타이머) 및 비안정(클록 발생기) 모드로 모두 쉽게 구성할 수 있어 전자실습에서 가장 널리 쓰이는 범용 타이머 IC는?",
+                options: [
+                    "LM741",
+                    "NE555",
+                    "7805",
+                    "2N2222"
+                ],
+                answer: 1,
+                explanation: "555 타이머 IC(NE555)는 내부에 2개의 비교기와 SR 플립플롭, 방전 트랜지스터를 갖추어 펄스 발생기 및 타이머 회로에 널리 쓰입니다."
+            },
+            {
+                id: 94,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "구형파 펄스 신호에서 한 주기(T)에 대한 하이(HIGH) 구간 시간(tH)의 비율을 백분율로 나타낸 것은?",
+                options: [
+                    "맥동률",
+                    "듀티 사이클(Duty Cycle, 충격 계수)",
+                    "전압 변동률",
+                    "왜율"
+                ],
+                answer: 1,
+                explanation: "듀티 사이클(%) = (tH / T) × 100 이며, PWM(펄스 폭 변조) 모터 속도 제어나 LED 밝기 제어의 핵심 지표입니다."
+            },
+            {
+                id: 95,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "모든 입력이 '1'일 때만 출력이 '0'이 되고, 나머지 경우에는 모두 출력이 '1'이 되며, 이 게이트만으로 모든 논리 회로를 구현할 수 있는 범용 게이트는?",
+                options: [
+                    "AND 게이트",
+                    "OR 게이트",
+                    "NAND 게이트",
+                    "XOR 게이트"
+                ],
+                answer: 2,
+                explanation: "NAND 게이트(및 NOR 게이트)는 조합만으로 NOT, AND, OR 등 모든 기본 논리 게이트를 만들 수 있어 범용(만능) 게이트라 불립니다."
+            },
+            {
+                id: 96,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "두 입력 A, B가 서로 다를 때만 출력이 '1'이 되고, 서로 같을 때는 출력이 '0'이 되는 논리 게이트는?",
+                options: [
+                    "AND 게이트",
+                    "NOR 게이트",
+                    "XOR (배타적 논리합) 게이트",
+                    "XNOR 게이트"
+                ],
+                answer: 2,
+                explanation: "XOR 게이트는 두 입력이 다를 때(0과 1, 또는 1과 0) 1을 출력하며, 반가산기의 합(Sum) 회로나 패리티 검사에 쓰입니다."
+            },
+            {
+                id: 97,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "드모르간(De Morgan)의 법칙에 따라 (A · B)' (NAND 연산)과 논리적으로 동일한 식은?",
+                options: [
+                    "A' · B'",
+                    "A' + B'",
+                    "A + B",
+                    "(A + B)'"
+                ],
+                answer: 1,
+                explanation: "드모르간의 법칙에 의해 (A·B)' = A' + B' 이고, (A+B)' = A' · B' 이 성립합니다."
+            },
+            {
+                id: 98,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "JK 플립플롭에서 J = 1, K = 1 입력이 인가된 상태에서 클록 펄스가 들어오면 출력 Q는 어떻게 동작하는가?",
+                options: [
+                    "이전 상태를 그대로 유지한다.",
+                    "무조건 0으로 리셋된다.",
+                    "무조건 1로 세트된다.",
+                    "이전 출력 상태가 반전(토글, Toggle)된다."
+                ],
+                answer: 3,
+                explanation: "JK 플립플롭은 SR 플립플롭의 부정(금지) 상태를 해결하여 J=1, K=1일 때 출력이 매 클록마다 반전(토글)하므로 카운터(분주기)에 널리 쓰입니다."
+            },
+            {
+                id: 99,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "TTL 논리 IC와 비교한 CMOS 논리 IC의 가장 큰 장점으로 옳은 것은?",
+                options: [
+                    "정적 소비 전력이 매우 작아 배터리 구동 및 고집적 회로에 유리하다.",
+                    "전원 전압이 반드시 5V로만 고정되어 있어야 한다.",
+                    "정전기에 매우 강해 보호 대책이 필요 없다.",
+                    "입력 임피던스가 매우 낮다."
+                ],
+                answer: 0,
+                explanation: "CMOS는 P채널과 N채널 MOSFET을 상보적으로 구성해 스위칭 순간 외에는 전류가 거의 흐르지 않으므로 소비 전력이 극히 작습니다."
+            },
+            {
+                id: 100,
+                category: "6단원 · 펄스 및 디지털 회로",
+                question: "컴퓨터나 마이크로컨트롤러에서 디지털 신호(2진수)를 스피커나 모터 구동용 아날로그 전압/전류로 변환해 주는 회로는?",
+                options: [
+                    "ADC (아날로그-디지털 변환기)",
+                    "DAC (디지털-아날로그 변환기)",
+                    "멀티플렉서(MUX)",
+                    "디코더(Decoder)"
+                ],
+                answer: 1,
+                explanation: "DAC(Digital-to-Analog Converter)는 디지털 데이터를 연속적인 아날로그 신호로 변환하며, 반대로 센서 신호를 디지털로 바꾸는 것은 ADC입니다."
+            }
+        ];
+
+        // =========================================================================
+        // 로컬 저장소(localStorage) 기반 학생별 개별 성적 및 오답 노트 관리
+        // =========================================================================
+        const STORAGE_KEY = 'ec_quiz_profiles_v2';
+        let currentUserName = '';
+
+        function loadAllProfiles() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return { lastUser: '', users: {} };
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return { lastUser: '', users: {} };
+                if (!parsed.users || typeof parsed.users !== 'object') parsed.users = {};
+                return parsed;
+            } catch (e) {
+                return { lastUser: '', users: {} };
+            }
+        }
+
+        function saveAllProfiles(store) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+            } catch (e) {}
+        }
+
+        function getEmptyProfile() {
+            return {
+                attempts: 0,
+                totalScoreSum: 0,
+                bestScore: 0,
+                wrongIds: [],
+                solvedIds: [],
+                lastActive: Date.now()
+            };
+        }
+
+        function loadUserData() {
+            if (!currentUserName) return getEmptyProfile();
+            const store = loadAllProfiles();
+            if (!store.users[currentUserName]) {
+                store.users[currentUserName] = getEmptyProfile();
+                saveAllProfiles(store);
+            }
+            const u = store.users[currentUserName];
+            if (!Array.isArray(u.wrongIds)) u.wrongIds = [];
+            if (!Array.isArray(u.solvedIds)) u.solvedIds = [];
+            return u;
+        }
+
+        function saveUserData(profile) {
+            if (!currentUserName) return;
+            const store = loadAllProfiles();
+            profile.lastActive = Date.now();
+            store.users[currentUserName] = profile;
+            store.lastUser = currentUserName;
+            saveAllProfiles(store);
+            if (window.onlineSync && window.onlineSync.enabled) {
+                window.onlineSync.uploadStudentProfile(currentUserName, profile);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // =========================================================================
+        // DOM 요소 및 앱 상태 변수
+        // =========================================================================
+        const loginScreen = document.getElementById('login-screen');
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const wrongNoteScreen = document.getElementById('wrong-note-screen');
+        const onlineStatsScreen = document.getElementById('online-stats-screen');
+        const adminScreen = document.getElementById('admin-screen');
+
+        const headerUserBtn = document.getElementById('header-user-btn');
+        const headerUserName = document.getElementById('header-user-name');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+
+        const questionCategory = document.getElementById('question-category');
+        const quizModeBadge = document.getElementById('quiz-mode-badge');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const nextBtn = document.getElementById('next-btn');
+
+        let activeQuestions = [];
+        let currentQuestionIndex = 0;
+        let userResults = [];
+        let currentQuizMode = 'random'; // 'random' | 'wrong'
+        let currentOnlineTab = 'ranking';
+        let isOptionSelected = false;
+        let currentAdminTab = 'students';
+        let pendingDeleteStudentName = '';
+
+        function hideAllScreens() {
+            loginScreen.classList.add('hidden');
+            startScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            wrongNoteScreen.classList.add('hidden');
+            onlineStatsScreen.classList.add('hidden');
+            adminScreen.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 1. 로그인 및 학생 프로필 전환
+        // =========================================================================
+        function openLoginScreen() {
+            hideAllScreens();
+            loginScreen.classList.remove('hidden');
+            progressText.textContent = '접속 대기';
+            progressBar.style.width = '0%';
+            document.getElementById('login-error-msg').classList.add('hidden');
+
+            const input = document.getElementById('student-name-input');
+            input.value = currentUserName || '';
+
+            const store = loadAllProfiles();
+            const recentNames = Object.keys(store.users).sort((a, b) => {
+                return (store.users[b].lastActive || 0) - (store.users[a].lastActive || 0);
+            });
+
+            const recentBox = document.getElementById('recent-users-box');
+            const recentList = document.getElementById('recent-users-list');
+            if (recentNames.length > 0) {
+                recentBox.classList.remove('hidden');
+                recentList.innerHTML = '';
+                recentNames.slice(0, 8).forEach(name => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'text-xs font-bold bg-slate-100 hover:bg-blue-100 hover:text-blue-700 text-slate-700 px-3 py-2 rounded-xl transition-colors';
+                    btn.textContent = name;
+                    btn.addEventListener('click', () => loginAsStudent(name));
+                    recentList.appendChild(btn);
+                });
+            } else {
+                recentBox.classList.add('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById('student-name-input');
+            const errMsg = document.getElementById('login-error-msg');
+            const trimmed = input.value.trim();
+            if (!trimmed) {
+                errMsg.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            errMsg.classList.add('hidden');
+            loginAsStudent(trimmed);
+        }
+
+        function loginAsStudent(name) {
+            currentUserName = name;
+            const profile = loadUserData();
+            saveUserData(profile);
+            headerUserName.textContent = currentUserName;
+            headerUserBtn.classList.remove('hidden');
+            headerUserBtn.classList.add('flex');
+            goHome();
+        }
+
+        // =========================================================================
+        // 2. 학생 대시보드
+        // =========================================================================
+        function updateDashboard() {
+            const userData = loadUserData();
+            const attempts = userData.attempts || 0;
+            const avgScore = attempts > 0 ? Math.round((userData.totalScoreSum || 0) / attempts) : 0;
+            const wrongCount = (userData.wrongIds || []).filter(id => quizBank.some(q => q.id === id)).length;
+            const solvedCount = (userData.solvedIds || []).filter(id => quizBank.some(q => q.id === id)).length;
+            const coveragePct = Math.round((solvedCount / quizBank.length) * 100);
+
+            document.getElementById('dashboard-user-name').textContent = currentUserName;
+            document.getElementById('stat-attempts').textContent = `${attempts}회`;
+            document.getElementById('stat-avg-score').textContent = `${avgScore}점`;
+            document.getElementById('stat-wrong-count').textContent = `${wrongCount}개`;
+            document.getElementById('wrong-badge').textContent = `${wrongCount}`;
+            document.getElementById('stat-coverage-text').textContent = `${solvedCount} / ${quizBank.length}문제 (${coveragePct}%)`;
+            document.getElementById('stat-coverage-bar').style.width = `${coveragePct}%`;
+        }
+
+        function goHome() {
+            if (!currentUserName) {
+                openLoginScreen();
+                return;
+            }
+            hideAllScreens();
+            startScreen.classList.remove('hidden');
+            progressText.textContent = '대시보드';
+            progressBar.style.width = '0%';
+            updateDashboard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // 3. 퀴즈 출제 및 풀이 엔진
+        // =========================================================================
+        function shuffleArray(arr) {
+            const copy = arr.slice();
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = copy[i];
+                copy[i] = copy[j];
+                copy[j] = tmp;
+            }
+            return copy;
+        }
+
+        function startQuiz(mode) {
+            if (!currentUserName) {
+                openLoginScreen();
+                return;
+            }
+
+            currentQuizMode = mode || 'random';
+            const userData = loadUserData();
+
+            if (currentQuizMode === 'wrong') {
+                const wrongPool = quizBank.filter(q => userData.wrongIds.includes(q.id));
+                if (wrongPool.length === 0) {
+                    openWrongNote();
+                    return;
+                }
+                activeQuestions = shuffleArray(wrongPool).slice(0, 5);
+                quizModeBadge.textContent = '📕 오답 집중 복습';
+                quizModeBadge.className = 'text-xs font-black text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg';
+            } else {
+                // 아직 안 풀어본 문제를 우선 출제하여 100문항 학습 효율 극대화
+                const unsolved = shuffleArray(quizBank.filter(q => !userData.solvedIds.includes(q.id)));
+                const solved = shuffleArray(quizBank.filter(q => userData.solvedIds.includes(q.id)));
+                activeQuestions = unsolved.concat(solved).slice(0, 5);
+                quizModeBadge.textContent = '📝 실전 랜덤 5문제';
+                quizModeBadge.className = 'text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg';
+            }
+
+            currentQuestionIndex = 0;
+            userResults = [];
+            isOptionSelected = false;
+
+            hideAllScreens();
+            quizScreen.classList.remove('hidden');
+            loadQuestion();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function loadQuestion() {
+            isOptionSelected = false;
+            const currentData = activeQuestions[currentQuestionIndex];
+            const total = activeQuestions.length;
+
+            progressText.textContent = `${currentQuestionIndex + 1} / ${total}`;
+            progressBar.style.width = `${Math.round(((currentQuestionIndex) / total) * 100)}%`;
+
+            questionCategory.textContent = currentData.category;
+            questionText.textContent = `Q${currentQuestionIndex + 1}. ${currentData.question}`;
+
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            optionsContainer.innerHTML = '';
+            const optionLabels = ['①', '②', '③', '④'];
+
+            currentData.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('onclick', `handleOptionClick(${idx})`);
+                btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 active:scale-[0.99] transition-all flex items-start gap-3 font-bold text-base sm:text-lg text-slate-800 cursor-pointer';
+                btn.innerHTML = `
+                    <span class="pointer-events-none text-blue-600 font-black shrink-0">${optionLabels[idx]}</span>
+                    <span class="pointer-events-none leading-snug">${escapeHtml(optText)}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleOptionClick(selectedIndex) {
+            if (isOptionSelected) return;
+            isOptionSelected = true;
+
+            const currentData = activeQuestions[currentQuestionIndex];
+            if (!currentData) {
+                isOptionSelected = false;
+                return;
+            }
+
+            const correctIndex = currentData.answer;
+            const isCorrect = Number(selectedIndex) === Number(correctIndex);
+            userResults.push(isCorrect);
+
+            const allButtons = optionsContainer.querySelectorAll('button');
+            allButtons.forEach((btn, idx) => {
+                btn.removeAttribute('onclick');
+                btn.style.pointerEvents = 'none';
+
+                if (idx === correctIndex) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3 font-black text-base sm:text-lg text-emerald-900 shadow-sm';
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 flex items-start gap-3 font-bold text-base sm:text-lg text-rose-900';
+                } else {
+                    btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/60 opacity-60 flex items-start gap-3 font-medium text-base sm:text-lg text-slate-500';
+                }
+            });
+
+            // 개인별 진도 및 오답 노트 즉시 업데이트
+            try {
+                const userData = loadUserData();
+                if (!userData.solvedIds.includes(currentData.id)) {
+                    userData.solvedIds.push(currentData.id);
+                }
+                if (isCorrect) {
+                    userData.wrongIds = userData.wrongIds.filter(id => id !== currentData.id);
+                } else {
+                    if (!userData.wrongIds.includes(currentData.id)) {
+                        userData.wrongIds.push(currentData.id);
+                    }
+                }
+                saveUserData(userData);
+
+                if (window.onlineSync && window.onlineSync.enabled) {
+                    window.onlineSync.recordQuestionAnswer(currentData.id, isCorrect);
+                }
+            } catch (e) {}
+
+            // 해설 박스 표시
+            feedbackBox.classList.remove('hidden');
+            if (isCorrect) {
+                feedbackBox.className = 'mt-6 p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 text-emerald-900 fade-in';
+                feedbackTitle.textContent = currentQuizMode === 'wrong'
+                    ? '✅ 정답입니다! (오답 노트에서 졸업했어요 🎓)'
+                    : '✅ 정답입니다!';
+            } else {
+                feedbackBox.className = 'mt-6 p-5 rounded-2xl border-2 border-rose-200 bg-rose-50 text-rose-900 fade-in';
+                feedbackTitle.textContent = '❌ 아쉬워요! 오답 노트에 자동 저장되었습니다.';
+            }
+            feedbackExplanation.textContent = `💡 해설: ${currentData.explanation}`;
+
+            // 다음 문제 버튼 표시
+            const isLast = currentQuestionIndex === activeQuestions.length - 1;
+            nextBtn.textContent = isLast ? '최종 점수 확인하기 🏆' : '다음 문제 →';
+            nextBtn.classList.remove('hidden');
+            progressBar.style.width = `${Math.round(((currentQuestionIndex + 1) / activeQuestions.length) * 100)}%`;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < activeQuestions.length) {
+                loadQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResults();
+            }
+        }
+
+        // =========================================================================
+        // 4. 결과 화면 표시 및 성적 저장
+        // =========================================================================
+        function showResults() {
+            hideAllScreens();
+            resultScreen.classList.remove('hidden');
+
+            const total = activeQuestions.length;
+            const correctCount = userResults.filter(Boolean).length;
+            const score = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+            progressText.textContent = '완료!';
+            progressBar.style.width = '100%';
+
+            const resultUserData = loadUserData();
+            resultUserData.attempts = (resultUserData.attempts || 0) + 1;
+            resultUserData.totalScoreSum = (resultUserData.totalScoreSum || 0) + score;
+            if (score > (resultUserData.bestScore || 0)) {
+                resultUserData.bestScore = score;
+            }
+            saveUserData(resultUserData);
+
+            let emoji = '👍';
+            let title = '잘했어요!';
+            if (score === 100) { emoji = '🏆'; title = '완벽합니다! 만점이에요!'; }
+            else if (score >= 80) { emoji = '🎉'; title = '훌륭한 실력이에요!'; }
+            else if (score >= 60) { emoji = '💪'; title = '조금만 더 복습하면 완벽해요!'; }
+            else { emoji = '📘'; title = '오답 노트로 핵심을 다시 잡아봐요!'; }
+
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-subtitle').textContent = `${currentUserName} 님의 ${currentQuizMode === 'wrong' ? '오답 집중 복습' : '실전 테스트'} 결과`;
+            document.getElementById('result-score').textContent = `${score}점`;
+            document.getElementById('result-detail').textContent = `${total}문제 중 ${correctCount}문제 정답`;
+
+            const summaryList = document.getElementById('result-summary-list');
+            summaryList.innerHTML = '';
+            activeQuestions.forEach((q, idx) => {
+                const isOk = userResults[idx];
+                const item = document.createElement('div');
+                item.className = `p-3 rounded-2xl border text-xs sm:text-sm flex items-start gap-2.5 ${isOk ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-rose-50/70 border-rose-200 text-rose-900'}`;
+                item.innerHTML = `
+                    <span class="font-black shrink-0">${isOk ? '⭕' : '❌'}</span>
+                    <div class="leading-snug">
+                        <span class="font-bold">[${escapeHtml(q.category)}]</span> ${escapeHtml(q.question)}
+                    </div>
+                `;
+                summaryList.appendChild(item);
+            });
+
+            const wrongBtn = document.getElementById('result-wrong-btn');
+            if ((resultUserData.wrongIds || []).length > 0) {
+                wrongBtn.classList.remove('hidden');
+            } else {
+                wrongBtn.classList.add('hidden');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // 5. 오답 노트 & 개인 기록 초기화 모달
+        // =========================================================================
+        function openWrongNote() {
+            if (!currentUserName) {
+                openLoginScreen();
+                return;
+            }
+            hideAllScreens();
+            wrongNoteScreen.classList.remove('hidden');
+            progressText.textContent = '오답 노트';
+            progressBar.style.width = '100%';
+
+            const userData = loadUserData();
+            const wrongQuestions = quizBank.filter(q => userData.wrongIds.includes(q.id));
+            const retryBtn = document.getElementById('btn-retry-wrong');
+            const listEl = document.getElementById('wrong-note-list');
+            listEl.innerHTML = '';
+
+            if (wrongQuestions.length === 0) {
+                retryBtn.classList.add('hidden');
+                listEl.innerHTML = `
+                    <div class="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <div class="text-4xl mb-2">✨</div>
+                        <p class="font-black text-slate-700 text-base mb-1">오답 노트가 깨끗합니다!</p>
+                        <p class="text-xs text-slate-500">틀린 문제가 생기면 이곳에 자동으로 정리됩니다.</p>
+                    </div>
+                `;
+            } else {
+                retryBtn.classList.remove('hidden');
+                retryBtn.textContent = `🔥 오답 ${wrongQuestions.length}문제 집중 다시 풀기`;
+                const optionLabels = ['①', '②', '③', '④'];
+                wrongQuestions.forEach((q, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-black text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-lg">${escapeHtml(q.category)}</span>
+                            <span class="text-xs font-bold text-slate-400">문항 #${q.id}</span>
+                        </div>
+                        <p class="font-black text-slate-900 text-sm sm:text-base mb-3 leading-snug">${idx + 1}. ${escapeHtml(q.question)}</p>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs sm:text-sm font-bold text-emerald-900 mb-2">
+                            ✅ 정답: ${optionLabels[q.answer]} ${escapeHtml(q.options[q.answer])}
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            <strong class="text-blue-700">💡 해설:</strong> ${escapeHtml(q.explanation)}
+                        </p>
+                    `;
+                    listEl.appendChild(card);
+                });
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openResetModal() {
+            document.getElementById('reset-target-name').textContent = currentUserName || '학생';
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetData() {
+            saveUserData(getEmptyProfile());
+            closeResetModal();
+            updateDashboard();
+        }
+
+        // =========================================================================
+        // 6. 실시간 우리 반 순위 & 오답률 화면
+        // =========================================================================
+        function openOnlineStats() {
+            if (!currentUserName) {
+                openLoginScreen();
+                return;
+            }
+            hideAllScreens();
+            onlineStatsScreen.classList.remove('hidden');
+            progressText.textContent = '우리 반 통계';
+            progressBar.style.width = '100%';
+            switchOnlineTab(currentOnlineTab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchOnlineTab(tabName) {
+            currentOnlineTab = tabName;
+            const rankBtn = document.getElementById('tab-btn-ranking');
+            const wrongBtn = document.getElementById('tab-btn-wrongrate');
+            const rankPanel = document.getElementById('online-tab-ranking');
+            const wrongPanel = document.getElementById('online-tab-wrongrate');
+
+            if (tabName === 'ranking') {
+                rankBtn.className = 'py-2.5 px-3 rounded-xl font-black text-sm bg-white text-indigo-700 shadow-sm transition-all';
+                wrongBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm text-slate-600 hover:text-slate-900 transition-all';
+                rankPanel.classList.remove('hidden');
+                wrongPanel.classList.add('hidden');
+            } else {
+                wrongBtn.className = 'py-2.5 px-3 rounded-xl font-black text-sm bg-white text-rose-700 shadow-sm transition-all';
+                rankBtn.className = 'py-2.5 px-3 rounded-xl font-bold text-sm text-slate-600 hover:text-slate-900 transition-all';
+                wrongPanel.classList.remove('hidden');
+                rankPanel.classList.add('hidden');
+            }
+            window.renderOnlineStatsUI();
+        }
+
+        window.renderOnlineStatsUI = function() {
+            const isOnline = window.onlineSync && window.onlineSync.enabled;
+            const descEl = document.getElementById('online-mode-desc');
+            if (descEl) {
+                descEl.textContent = isOnline
+                    ? '🟢 실시간 클라우드 동기화 중 (우리 반 전체 집계)'
+                    : '💾 오프라인 모드 (현재 기기에 저장된 학생 기록 기준)';
+            }
+
+            // 1) 순위표 렌더링
+            const rankContainer = document.getElementById('online-tab-ranking');
+            const students = getMergedAdminStudents()
+                .filter(s => s.attempts > 0)
+                .sort((a, b) => (b.avgScore - a.avgScore) || (b.bestScore - a.bestScore) || (b.attempts - a.attempts));
+
+            if (students.length === 0) {
+                rankContainer.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">
+                        아직 테스트를 완료한 학생이 없습니다. 첫 번째 기록의 주인공이 되어보세요!
+                    </div>
+                `;
+            } else {
+                rankContainer.innerHTML = '';
+                students.forEach((st, idx) => {
+                    const isMe = st.name === currentUserName;
+                    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${isMe ? 'bg-indigo-50 border-indigo-300 shadow-sm' : 'bg-slate-50 border-slate-200'}`;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-8 text-center font-black text-base shrink-0">${medal}</span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-black text-slate-900 truncate">${escapeHtml(st.name)}</span>
+                                    ${isMe ? '<span class="text-[10px] font-black bg-indigo-600 text-white px-2 py-0.5 rounded-full shrink-0">나</span>' : ''}
+                                </div>
+                                <div class="text-xs text-slate-500">응시 ${st.attempts}회 · 최고 ${st.bestScore}점</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-lg font-black text-indigo-700">${st.avgScore}점</div>
+                            <div class="text-[10px] text-slate-400">평균</div>
+                        </div>
+                    `;
+                    rankContainer.appendChild(row);
+                });
+            }
+
+            // 2) 문항별 오답률 렌더링
+            const wrongContainer = document.getElementById('online-tab-wrongrate');
+            const onlineMap = isOnline ? window.onlineSync.questionStatsMap : {};
+            const localWrongCountMap = {};
+            const store = loadAllProfiles();
+            Object.values(store.users).forEach(u => {
+                (u.wrongIds || []).forEach(qid => {
+                    localWrongCountMap[qid] = (localWrongCountMap[qid] || 0) + 1;
+                });
+            });
+
+            const wrongStats = quizBank.map(q => {
+                const stat = onlineMap[`q_${q.id}`];
+                const total = stat ? (stat.total || 0) : 0;
+                const wrong = stat ? (stat.wrong || 0) : 0;
+                const wrongRate = total > 0 ? Math.round((wrong / total) * 100) : 0;
+                const localWrongs = localWrongCountMap[q.id] || 0;
+                return { ...q, total, wrong, wrongRate, localWrongs };
+            }).filter(item => item.total > 0 || item.localWrongs > 0)
+              .sort((a, b) => (b.wrongRate - a.wrongRate) || (b.localWrongs - a.localWrongs))
+              .slice(0, 10);
+
+            if (wrongStats.length === 0) {
+                wrongContainer.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">
+                        아직 집계된 오답 통계가 없습니다.
+                    </div>
+                `;
+            } else {
+                wrongContainer.innerHTML = '';
+                const optionLabels = ['①', '②', '③', '④'];
+                wrongStats.forEach((q, idx) => {
+                    const badge = q.total > 0 ? `오답률 ${q.wrongRate}%` : `오답 ${q.localWrongs}명`;
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-50 rounded-2xl p-4 border border-slate-200';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-xs font-bold text-slate-600 bg-slate-200 px-2.5 py-0.5 rounded-lg">TOP ${idx + 1} · ${escapeHtml(q.category)}</span>
+                            <span class="text-xs font-black text-white bg-rose-600 px-2.5 py-0.5 rounded-lg">${badge}</span>
+                        </div>
+                        <p class="font-bold text-slate-900 text-sm mb-2 leading-snug">${escapeHtml(q.question)}</p>
+                        <details class="text-xs bg-white rounded-xl p-2.5 border border-slate-200 cursor-pointer">
+                            <summary class="font-bold text-blue-700 select-none">정답 및 해설 보기 ▾</summary>
+                            <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                                <div class="font-black text-emerald-700">✅ 정답: ${optionLabels[q.answer]} ${escapeHtml(q.options[q.answer])}</div>
+                                <div class="text-slate-600 leading-relaxed">💡 ${escapeHtml(q.explanation)}</div>
+                            </div>
+                        </details>
+                    `;
+                    wrongContainer.appendChild(card);
+                });
+            }
+        };
+
+        // =========================================================================
+        // 7. 교사 관리자 대시보드 (비밀번호: 111)
+        // =========================================================================
+        const ADMIN_PASSWORD = '111';
+
+        function openAdminPwModal() {
+            const modal = document.getElementById('admin-pw-modal');
+            const input = document.getElementById('admin-pw-input');
+            const errMsg = document.getElementById('admin-pw-error');
+            input.value = '';
+            errMsg.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAdminPwModal() {
+            document.getElementById('admin-pw-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPassword(event) {
+            event.preventDefault();
+            const input = document.getElementById('admin-pw-input');
+            const errMsg = document.getElementById('admin-pw-error');
+            if (input.value.trim() === ADMIN_PASSWORD) {
+                closeAdminPwModal();
+                openAdminScreen();
+            } else {
+                errMsg.classList.remove('hidden');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function openAdminScreen() {
+            hideAllScreens();
+            adminScreen.classList.remove('hidden');
+            progressText.textContent = '교사 관리자';
+            progressBar.style.width = '100%';
+            switchAdminTab(currentAdminTab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function exitAdminScreen() {
+            if (currentUserName) {
+                goHome();
+            } else {
+                openLoginScreen();
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            currentAdminTab = tabName;
+            const tabs = ['students', 'analytics', 'bank'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`admin-tab-btn-${t}`);
+                const panel = document.getElementById(`admin-panel-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm bg-white text-slate-900 shadow-sm transition-all';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900 transition-all';
+                    panel.classList.add('hidden');
+                }
+            });
+            renderAdminSummary();
+            if (tabName === 'students') renderAdminStudents();
+            if (tabName === 'analytics') renderAdminAnalytics();
+            if (tabName === 'bank') renderAdminBank();
+        }
+
+        function getMergedAdminStudents() {
+            const store = loadAllProfiles();
+            const map = new Map();
+
+            Object.keys(store.users).forEach(name => {
+                const u = store.users[name];
+                const attempts = u.attempts || 0;
+                const avgScore = attempts > 0 ? Math.round((u.totalScoreSum || 0) / attempts) : 0;
+                const solvedIds = Array.isArray(u.solvedIds) ? u.solvedIds : [];
+                const wrongIds = Array.isArray(u.wrongIds) ? u.wrongIds : [];
+                map.set(name, {
+                    name,
+                    attempts,
+                    avgScore,
+                    bestScore: u.bestScore || avgScore,
+                    wrongCount: wrongIds.length,
+                    solvedCount: solvedIds.filter(id => quizBank.some(q => q.id === id)).length,
+                    wrongIds,
+                    source: 'local',
+                    updatedAt: u.lastActive || 0
+                });
+            });
+
+            if (window.onlineSync && window.onlineSync.enabled && Array.isArray(window.onlineSync.studentsData)) {
+                window.onlineSync.studentsData.forEach(st => {
+                    if (!st.name) return;
+                    const existing = map.get(st.name);
+                    if (!existing || (st.updatedAt || 0) >= existing.updatedAt) {
+                        map.set(st.name, {
+                            name: st.name,
+                            attempts: st.attempts || 0,
+                            avgScore: st.avgScore || 0,
+                            bestScore: st.bestScore || st.avgScore || 0,
+                            wrongCount: st.wrongCount || 0,
+                            solvedCount: st.solvedCount || (existing ? existing.solvedCount : 0),
+                            wrongIds: existing ? existing.wrongIds : [],
+                            source: 'online',
+                            updatedAt: st.updatedAt || 0
+                        });
+                    }
+                });
+            }
+
+            return Array.from(map.values());
+        }
+
+        function renderAdminSummary() {
+            const students = getMergedAdminStudents();
+            const totalStudents = students.length;
+            const totalAttempts = students.reduce((sum, s) => sum + (s.attempts || 0), 0);
+            const activeScorers = students.filter(s => s.attempts > 0);
+            const classAvg = activeScorers.length > 0
+                ? Math.round(activeScorers.reduce((sum, s) => sum + s.avgScore, 0) / activeScorers.length)
+                : 0;
+            const avgCoverage = totalStudents > 0
+                ? Math.round(students.reduce((sum, s) => sum + Math.round(((s.solvedCount || 0) / quizBank.length) * 100), 0) / totalStudents)
+                : 0;
+
+            document.getElementById('admin-total-students').textContent = `${totalStudents}명`;
+            document.getElementById('admin-class-avg').textContent = `${classAvg}점`;
+            document.getElementById('admin-total-attempts').textContent = `${totalAttempts}회`;
+            document.getElementById('admin-avg-coverage').textContent = `${avgCoverage}%`;
+
+            const badge = document.getElementById('admin-data-source-badge');
+            if (window.onlineSync && window.onlineSync.enabled) {
+                badge.textContent = '🟢 온라인 실시간 + 로컬 통합 데이터';
+                badge.className = 'text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg';
+            } else {
+                badge.textContent = '💾 현재 기기 로컬 저장소 기준';
+                badge.className = 'text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg';
+            }
+        }
+
+        function renderAdminStudents() {
+            const query = (document.getElementById('admin-student-search').value || '').trim().toLowerCase();
+            const sortType = document.getElementById('admin-student-sort').value;
+            const container = document.getElementById('admin-students-list');
+
+            let students = getMergedAdminStudents().filter(s => s.name.toLowerCase().includes(query));
+
+            students.sort((a, b) => {
+                if (sortType === 'score_desc') return (b.avgScore - a.avgScore) || (b.attempts - a.attempts);
+                if (sortType === 'score_asc') return (a.avgScore - b.avgScore) || (b.wrongCount - a.wrongCount);
+                if (sortType === 'coverage_desc') return (b.solvedCount - a.solvedCount) || (b.avgScore - a.avgScore);
+                if (sortType === 'wrong_desc') return (b.wrongCount - a.wrongCount) || (a.avgScore - b.avgScore);
+                return a.name.localeCompare(b.name, 'ko');
+            });
+
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">
+                        표시할 학생 기록이 없습니다.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            students.forEach(st => {
+                const covPct = Math.round(((st.solvedCount || 0) / quizBank.length) * 100);
+                const needsCare = st.attempts > 0 && st.avgScore < 60;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border ${needsCare ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'}`;
+                const safeNameAttr = escapeHtml(st.name).replace(/'/g, '&#39;');
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-black text-slate-900 text-base">${escapeHtml(st.name)}</span>
+                                ${needsCare ? '<span class="text-[10px] font-black bg-rose-600 text-white px-2 py-0.5 rounded-full">집중지도</span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">
+                                응시 ${st.attempts}회 · 최고 ${st.bestScore}점 · 남은 오답 ${st.wrongCount}문제
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="text-right">
+                                <div class="text-lg font-black ${needsCare ? 'text-rose-600' : 'text-blue-600'}">${st.attempts > 0 ? st.avgScore + '점' : '-'}</div>
+                                <div class="text-[10px] text-slate-400">평균 점수</div>
+                            </div>
+                            ${st.source === 'local' ? `<button type="button" onclick="requestDeleteStudent('${safeNameAttr}')" class="text-xs font-bold text-slate-400 hover:text-rose-600 bg-white border border-slate-200 px-2 py-1.5 rounded-lg" title="로컬 기록 삭제">🗑️</button>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex-grow bg-slate-200 h-2 rounded-full overflow-hidden">
+                            <div class="bg-blue-600 h-2 rounded-full" style="width: ${covPct}%;"></div>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-600 shrink-0">진도 ${st.solvedCount}/${quizBank.length} (${covPct}%)</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function requestDeleteStudent(name) {
+            pendingDeleteStudentName = name;
+            document.getElementById('delete-student-target').textContent = name;
+            document.getElementById('delete-student-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteStudentModal() {
+            pendingDeleteStudentName = '';
+            document.getElementById('delete-student-modal').classList.add('hidden');
+        }
+
+        function confirmDeleteStudent() {
+            if (pendingDeleteStudentName) {
+                const store = loadAllProfiles();
+                delete store.users[pendingDeleteStudentName];
+                if (store.lastUser === pendingDeleteStudentName) {
+                    store.lastUser = '';
+                }
+                saveAllProfiles(store);
+                if (currentUserName === pendingDeleteStudentName) {
+                    currentUserName = '';
+                    headerUserBtn.classList.add('hidden');
+                    headerUserBtn.classList.remove('flex');
+                }
+            }
+            closeDeleteStudentModal();
+            renderAdminSummary();
+            renderAdminStudents();
+        }
+
+        function exportStudentsCSV() {
+            const students = getMergedAdminStudents();
+            const headers = ['학번/이름', '누적 응시(회)', '평균 점수', '최고 점수', '남은 오답(문제)', '학습 문항 수', '진도율(%)'];
+            const rows = students.map(s => {
+                const covPct = Math.round(((s.solvedCount || 0) / quizBank.length) * 100);
+                return [
+                    `"${String(s.name).replace(/"/g, '""')}"`,
+                    s.attempts,
+                    s.attempts > 0 ? s.avgScore : 0,
+                    s.bestScore,
+                    s.wrongCount,
+                    s.solvedCount,
+                    covPct
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const today = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `전자회로_퀴즈_성적표_${today}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function renderAdminAnalytics() {
+            const container = document.getElementById('admin-analytics-list');
+            const isOnline = window.onlineSync && window.onlineSync.enabled;
+            const onlineMap = isOnline ? window.onlineSync.questionStatsMap : {};
+
+            const localWrongCountMap = {};
+            const store = loadAllProfiles();
+            Object.values(store.users).forEach(u => {
+                (u.wrongIds || []).forEach(qid => {
+                    localWrongCountMap[qid] = (localWrongCountMap[qid] || 0) + 1;
+                });
+            });
+
+            const analyzed = quizBank.map(q => {
+                const stat = onlineMap[`q_${q.id}`];
+                const total = stat ? (stat.total || 0) : 0;
+                const wrong = stat ? (stat.wrong || 0) : 0;
+                const wrongRate = total > 0 ? Math.round((wrong / total) * 100) : 0;
+                const localWrongs = localWrongCountMap[q.id] || 0;
+                return { ...q, total, wrong, wrongRate, localWrongs };
+            }).filter(item => item.total > 0 || item.localWrongs > 0)
+              .sort((a, b) => (b.wrongRate - a.wrongRate) || (b.localWrongs - a.localWrongs));
+
+            if (analyzed.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">
+                        아직 집계된 오답 데이터가 없습니다. 학생들이 퀴즈를 풀면 취약 문항이 자동 분석됩니다.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            const optionNumbers = ['①', '②', '③', '④'];
+            analyzed.forEach((q, idx) => {
+                const badgeText = q.total > 0
+                    ? `오답률 ${q.wrongRate}% (${q.wrong}/${q.total})`
+                    : `오답노트 ${q.localWrongs}명`;
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-bold text-slate-700 bg-slate-200 px-2.5 py-0.5 rounded-lg">#${q.id} · ${escapeHtml(q.category)}</span>
+                        <span class="text-xs font-black text-white bg-rose-600 px-2.5 py-0.5 rounded-lg">${badgeText}</span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-sm mb-2 leading-snug">${idx + 1}. ${escapeHtml(q.question)}</p>
+                    <div class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 font-bold">
+                        정답: ${optionNumbers[q.answer]} ${escapeHtml(q.options[q.answer])}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderAdminBank() {
+            const catFilter = document.getElementById('admin-bank-category').value;
+            const keyword = (document.getElementById('admin-bank-search').value || '').trim().toLowerCase();
+            const container = document.getElementById('admin-bank-list');
+            const countEl = document.getElementById('admin-bank-count');
+
+            const filtered = quizBank.filter(q => {
+                const catMatch = catFilter === 'ALL' || q.category.startsWith(catFilter);
+                const keyMatch = !keyword ||
+                    q.question.toLowerCase().includes(keyword) ||
+                    q.explanation.toLowerCase().includes(keyword) ||
+                    q.options.some(opt => opt.toLowerCase().includes(keyword));
+                return catMatch && keyMatch;
+            });
+
+            countEl.textContent = `총 ${filtered.length}문항 표시 중 (전체 ${quizBank.length}문항)`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-500 text-sm">
+                        검색 조건에 맞는 문제가 없습니다.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            const optionNumbers = ['①', '②', '③', '④'];
+            filtered.forEach(q => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-black text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-lg">${escapeHtml(q.category)}</span>
+                        <span class="text-xs font-bold text-slate-400">문항 #${q.id}</span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-sm mb-2 leading-snug">${escapeHtml(q.question)}</p>
+                    <details class="text-xs bg-white rounded-xl p-2.5 border border-slate-200 cursor-pointer">
+                        <summary class="font-bold text-slate-700 select-none">보기 · 정답 · 해설 펼치기 ▾</summary>
+                        <div class="mt-2 pt-2 border-t border-slate-100 space-y-1.5">
+                            ${q.options.map((opt, i) => `
+                                <div class="${i === q.answer ? 'font-black text-emerald-700' : 'text-slate-600'}">
+                                    ${optionNumbers[i]} ${escapeHtml(opt)} ${i === q.answer ? '✅' : ''}
+                                </div>
+                            `).join('')}
+                            <div class="mt-2 pt-2 border-t border-slate-100 text-slate-600 leading-relaxed">
+                                <strong class="text-blue-700">💡 해설:</strong> ${escapeHtml(q.explanation)}
+                            </div>
+                        </div>
+                    </details>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.refreshAdminIfOpen = function() {
+            if (adminScreen && !adminScreen.classList.contains('hidden')) {
+                renderAdminSummary();
+                if (currentAdminTab === 'students') renderAdminStudents();
+                if (currentAdminTab === 'analytics') renderAdminAnalytics();
+            }
+        };
+
+        // 전역 스코프 안전 바인딩 (모든 onclick / onsubmit / oninput 핸들러 보장)
+        window.openLoginScreen = openLoginScreen;
+        window.handleLoginSubmit = handleLoginSubmit;
+        window.loginAsStudent = loginAsStudent;
+        window.goHome = goHome;
+        window.startQuiz = startQuiz;
+        window.handleOptionClick = handleOptionClick;
+        window.nextQuestion = nextQuestion;
+        window.openWrongNote = openWrongNote;
+        window.openResetModal = openResetModal;
+        window.closeResetModal = closeResetModal;
+        window.confirmResetData = confirmResetData;
+        window.openOnlineStats = openOnlineStats;
+        window.switchOnlineTab = switchOnlineTab;
+        window.openAdminPwModal = openAdminPwModal;
+        window.closeAdminPwModal = closeAdminPwModal;
+        window.verifyAdminPassword = verifyAdminPassword;
+        window.openAdminScreen = openAdminScreen;
+        window.exitAdminScreen = exitAdminScreen;
+        window.switchAdminTab = switchAdminTab;
+        window.renderAdminStudents = renderAdminStudents;
+        window.renderAdminBank = renderAdminBank;
+        window.requestDeleteStudent = requestDeleteStudent;
+        window.closeDeleteStudentModal = closeDeleteStudentModal;
+        window.confirmDeleteStudent = confirmDeleteStudent;
+        window.exportStudentsCSV = exportStudentsCSV;
+
+        // 초기 앱 구동
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.onlineSync) {
+                window.onlineSync.init();
+            }
+            const store = loadAllProfiles();
+            if (store.lastUser && store.users[store.lastUser]) {
+                loginAsStudent(store.lastUser);
+            } else {
+                openLoginScreen();
+            }
+        });
+    </script>
+</body>
+</html>
